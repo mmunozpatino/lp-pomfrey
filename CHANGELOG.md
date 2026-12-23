@@ -3,6 +3,16 @@
 Lo escribe el workflow al publicar cada versión (`scripts/changelog.mjs --md`): no se edita a mano.
 Cada cambio sale del mensaje del commit (o del PR, al mergearlo con squash).
 
+## 0.1.2 (2026-12-23)
+
+- Entrar con tu cuenta de Google (#2)
+
+  Al abrir la app podés entrar con Google o seguir probando con datos inventados. En tu cuenta ves solo lo que cargás vos: los datos de prueba quedan aparte, y desde Ajustes pasás de uno a otro.
+
+  Lo que cargás sigue guardado solo en tu celular. Al cerrar sesión no se borra: vuelve cuando entrás con la misma cuenta.
+
+- Al bajar en una pantalla, el texto ya no se mezcla con la hora y la batería
+
 ## 0.1.1 (2026-12-23)
 
 - Primera versión de LP Pomfrey, con datos de prueba
