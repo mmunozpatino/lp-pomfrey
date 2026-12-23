@@ -3,6 +3,22 @@
 Lo escribe el workflow al publicar cada versión (`scripts/changelog.mjs --md`): no se edita a mano.
 Cada cambio sale del mensaje del commit (o del PR, al mergearlo con squash).
 
+## 0.1.4 (2026-12-23)
+
+- Conectar Garmin directo (#7)
+
+  Se puede conectar Garmin directo, con la clave personal que da Garmin: en Ajustes > Garmin Connect están los pasos. La clave queda cifrada en el celular.
+
+  - En Hoy aparece "Cómo está tu cuerpo": Body Battery, estrés, pulsaciones en reposo, variabilidad del pulso, oxígeno y agua. - El sueño muestra el puntaje de Garmin. - Los pasos coinciden con Garmin Connect, y los ejercicios traen las zonas de pulsaciones del reloj. - Si también usás Health Connect, los datos se juntan sin repetirse. - En Ajustes se entiende mejor dónde queda cada dato y que reconocer fotos de comida todavía no está listo.
+
+  🤖 Generated with [Claude Code](https://claude.com/claude-code)
+
+- De dónde salió cada peso (#6)
+
+  En Historial > Peso, cada registro dice de qué app salió, o si lo cargaste o lo corregiste a mano. También se ve al tocar un peso y en la composición.
+
+  🤖 Generated with [Claude Code](https://claude.com/claude-code)
+
 ## 0.1.3 (2026-12-23)
 
 - Tus datos de verdad, desde Health Connect (#4)
