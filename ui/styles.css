@@ -239,3 +239,5 @@ input:not([type="file"]), textarea { width: 100%; min-height: 50px; padding: 11p
 .review-photo.no-photo { height: calc(var(--top) + 72px); background: none; border-radius: 0; } .no-photo .round.glass { background: var(--card); }
 .card.stack { display: flex; }
 .card.stack .button:not(.primary) { background: var(--soft); }
+/* Al bajar, el contenido no se mezcla con la hora y la batería del celular. */
+body:not(.no-nav)::before { content: ''; position: fixed; z-index: 4; inset: 0 0 auto; height: var(--top); background: var(--bg); }
