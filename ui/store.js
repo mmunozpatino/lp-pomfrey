@@ -3,6 +3,7 @@
 // datos de prueba: lo que se leyó de Health Connect y, encima, lo que carga la persona.
 
 import { DEFAULT_GOALS, DEFAULT_PROFILE, addDays, changeGoals, dayKey, goalStatus, goalsAt, atMinutes } from './health.js';
+import { cleanHome, originalHome, sameHome } from './home.js';
 import { SCENES, dayUntil, emptyDay, fullDay, historyStart, perfectDay } from './demo.js';
 
 const LISTS = ['meals', 'workouts', 'weights'];
@@ -13,6 +14,8 @@ const fresh = () => ({
   changes: { meals: {}, workouts: {}, weights: {} },
   scene: 'ahora',
   photoTurn: 0,
+  // Cómo ordenó Hoy: [{ id, size }]. null = como viene de fábrica.
+  home: null,
 });
 
 export function createStore(storage, clock = () => new Date(), { key: KEY = 'lp-pomfrey:datos-v1', demo = true } = {}) {
@@ -21,6 +24,7 @@ export function createStore(storage, clock = () => new Date(), { key: KEY = 'lp-
     const saved = JSON.parse(storage.getItem(KEY));
     if (saved && Array.isArray(saved.goalLog) && saved.goalLog.length) {
       state = { ...state, ...saved, changes: { ...state.changes, ...saved.changes } };
+      state.home = cleanHome(state.home);
       if (!demo || !SCENES[state.scene]) state.scene = 'ahora';
     }
   } catch {
@@ -147,6 +151,9 @@ export function createStore(storage, clock = () => new Date(), { key: KEY = 'lp-
       commit({ goalLog: changeGoals(state.goalLog, store.today(), patch) });
       return () => commit({ goalLog: before });
     },
+    /** Lo que se ve en Hoy, en orden. */
+    home: () => state.home ?? originalHome(store.goals().strength),
+    setHome: (items) => commit({ home: sameHome(items, originalHome(store.goals().strength)) ? null : cleanHome(items) }),
     setProfile: (patch) => commit({ profile: { ...state.profile, ...patch }, profileSaved: true }),
     setScene: (scene) => commit({ scene }),
     nextPhoto() {

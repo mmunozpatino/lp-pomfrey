@@ -1,6 +1,6 @@
 // Datos de prueba: un año de una persona inventada. Cada día sale de su fecha, siempre igual, así no hace falta
 // guardarlos y mañana hay un día nuevo. Cuando la app lea Health Connect, otra fuente con la misma forma ocupa este lugar:
-// dayOf(clave) -> { steps, sleep, workouts, meals, weights }.
+// dayOf(clave) -> { steps, sleep, workouts, meals, weights, body }.
 
 import { addDays, atMinutes, dateOf, dayKcal, daysBetween, minutesOf } from './health.js';
 import { PLATES, plateMeal } from './foods.js';
@@ -124,6 +124,14 @@ function makeWeights(key, random, wake) {
   return [{ id: `d-${key}-peso`, at: atMinutes(key, wake + whole(random, 3, 9)), kg, fat, lean: Math.round(kg * (1 - fat / 100) * 10) / 10, bone: 2.4, source: 'prueba' }];
 }
 
+/** Lo que daría el reloj del cuerpo. Con su propia semilla, para no cambiar el resto del día. */
+function makeBody(key) {
+  const random = randomOf(`cuerpo-${key}`);
+  const charged = whole(random, 44, 72);
+  const drained = whole(random, 38, 66);
+  return { battery: whole(random, 32, 78), charged, drained, stress: whole(random, 20, 44), rest: whole(random, 52, 58), hrv: whole(random, 41, 50), hrvStatus: 'equilibrada', spo2: whole(random, 95, 98), water: whole(random, 14, 24) * 100, waterGoal: 2000 };
+}
+
 /** El día completo, como si ya hubiera terminado. */
 export function fullDay(key) {
   const random = randomOf(`pomfrey-${key}`);
@@ -135,7 +143,7 @@ export function fullDay(key) {
   const ready = early ? minutesOf(early.at) + early.min : wake;
   const walked = workouts.reduce((sum, w) => sum + (w.type === 'carrera' ? w.km * 1150 : w.type === 'caminata' ? w.km * 1300 : 0), 0);
   const steps = whole(random, 5600, 10400) + Math.round(walked * 0.75);
-  return { steps, sleep, workouts, meals: makeMeals(key, random, ready), weights: makeWeights(key, random, wake) };
+  return { steps, sleep, workouts, meals: makeMeals(key, random, ready), weights: makeWeights(key, random, wake), body: makeBody(key) };
 }
 
 /** Qué parte de los pasos del día ya se dio a esa hora. */
@@ -152,6 +160,7 @@ export function dayUntil(key, minutes) {
     workouts: day.workouts.filter((w) => atMinutes(key, minutesOf(w.at) + w.min) <= limit),
     meals: past(day.meals),
     weights: past(day.weights),
+    body: day.sleep.end <= limit ? { ...day.body, water: Math.round(day.body.water * stepsShare(minutes) / 100) * 100 } : null,
   };
 }
 
@@ -169,7 +178,7 @@ export function perfectDay(key, goals) {
   return { ...day, steps: Math.round(goals.steps * 1.08), sleep, workouts: [run], meals };
 }
 
-export const emptyDay = () => ({ steps: null, sleep: null, workouts: [], meals: [], weights: [] });
+export const emptyDay = () => ({ steps: null, sleep: null, workouts: [], meals: [], weights: [], body: null });
 
 /** Momentos para probar la app sin esperar a que pase el día. minutes null = la hora real. */
 export const SCENES = {
