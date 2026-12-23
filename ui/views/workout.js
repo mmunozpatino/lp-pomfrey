@@ -1,8 +1,9 @@
 // Un ejercicio: recorrido, ritmo, pulsaciones, kilómetro a kilómetro. Y la hoja para cargar uno a mano.
 import { store } from '../app-store.js';
 import { back, choices, el, empty, field, icon, openSheet, pageHead, render, roundButton, stepper, toast } from '../dom.js';
+import { appName } from '../health-sync.js';
 import { heartChart, routeMap } from '../charts.js';
-import { WORKOUT_TYPES, atMinutes, dayMove, dec, minutesOf, num, pace, parseNumber, relativeDay, timeOf, workoutKcal } from '../health.js';
+import { WORKOUT_TYPES, atMinutes, dayMove, dec, minutesOf, hrZones, num, pace, parseNumber, relativeDay, timeOf, workoutKcal, workoutName } from '../health.js';
 
 const ZONES = [['Baja', 'var(--zone1)'], ['Suave', 'var(--zone2)'], ['Media', 'var(--ok)'], ['Alta', 'var(--low)'], ['Máxima', 'var(--out)']];
 
@@ -24,33 +25,36 @@ export const workout = {
   draw({ id }) {
     const w = store.find('workouts', id);
     if (!w) return el('div', { class: 'stack' }, pageHead('Ejercicio'), empty('Este ejercicio ya no está', 'Puede que lo hayas borrado.'));
-    const type = WORKOUT_TYPES[w.type];
+    const name = workoutName(w);
     const key = w.at.slice(0, 10);
     const goal = store.goals(key).move;
     const total = dayMove(store.day(key));
     const stats = [w.km && [dec(w.km), 'km'], [`${num(w.min)}:00`, 'minutos'], w.km && (w.type === 'bici' ? [dec(w.km / (w.min / 60)), 'km por hora'] : [pace(w.min / w.km), 'por km'])].filter(Boolean);
     if (!w.km && w.hrAvg) stats.push([num(w.hrAvg), 'pulsaciones']);
-    const extra = [[num(w.kcal), 'kcal gastadas'], w.climb != null && [`${num(w.climb)} m`, 'de subida'], w.cadence && [num(w.cadence), 'pasos por min']].filter(Boolean);
+    const extra = [w.kcal != null && [num(w.kcal), 'kcal gastadas'], w.climb != null && [`${num(w.climb)} m`, 'de subida'], w.cadence && [num(w.cadence), 'pasos por min']].filter(Boolean);
     const paces = (w.splits ?? []).map(([, p]) => p);
     const [fast, slow] = [Math.min(...paces), Math.max(...paces)];
-    const zoneTotal = w.zones?.reduce((a, b) => a + b, 0);
+    // Las del reloj no llegan: se calculan con la edad, si la persona la cargó.
+    const zones = w.zones ?? (w.hr && store.hasProfile ? hrZones(w.hr, w.min, store.state.profile.age) : null);
+    const zoneTotal = zones?.reduce((a, b) => a + b, 0);
     const remove = async () => {
       const undo = store.remove('workouts', w.id);
       await back();
       toast('Ejercicio borrado', undo);
     };
     return el('div', { class: 'stack' },
-      pageHead(type.name, `${relativeDay(key, store.today())}, de ${timeOf(w.at)} a ${timeOf(atMinutes(key, minutesOf(w.at) + w.min))}`,
-        w.source === 'mano' && roundButton('edit', 'Editar', () => workoutSheet(w)), roundButton('trash', 'Borrar', remove), roundButton('share', 'Compartir', () => share(w, type.name))),
-      w.route && el('div', { class: 'card map' }, routeMap(w.route)),
+      pageHead(name, `${relativeDay(key, store.today())}, de ${timeOf(w.at)} a ${timeOf(atMinutes(key, minutesOf(w.at) + w.min))}`,
+        w.source === 'mano' && roundButton('edit', 'Editar', () => workoutSheet(w)), roundButton('trash', 'Borrar', remove), roundButton('share', 'Compartir', () => share(w, name))),
+      w.route && el('div', { class: 'card map' }, routeMap(w.route, { real: w.source === 'hc' })),
       el('div', { class: 'stats' }, stats.map(([value, label]) => el('div', {}, el('strong', {}, value), el('span', {}, label)))),
       total >= goal ? el('p', { class: 'banner ok' }, icon('check', 20), `Objetivo del día cumplido: ${num(total)} de ${num(goal)} min`)
         : el('p', { class: 'banner low' }, icon('target', 20), `${num(total)} de ${num(goal)} min del objetivo del día`),
-      w.hr && el('section', { class: 'card pad' }, el('div', { class: 'card-title' }, el('h2', {}, 'Pulsaciones'), el('span', {}, el('b', {}, num(w.hrAvg)), ' promedio, ', el('b', {}, num(w.hrMax)), ' máxima')), heartChart(w.hr, w.hrAvg),
-        el('div', { class: 'zones' }, w.zones.map((m, i) => m > 0 && el('i', { style: { flexGrow: String(m / zoneTotal), background: ZONES[i][1] } }))),
-        el('div', { class: 'legend zone-legend' }, w.zones.map((m, i) => el('span', {}, el('i', { style: { background: ZONES[i][1] } }), ZONES[i][0], el('b', {}, `${m} min`))))),
+      w.hr && el('section', { class: 'card pad' }, el('div', { class: 'card-title' }, el('h2', {}, 'Pulsaciones'), el('span', {}, el('b', {}, num(w.hrAvg)), ' promedio, ', el('b', {}, num(w.hrMax)), ' máxima')), heartChart(w.hr, w.hrAvg, w.hrMax ?? undefined),
+        zones && el('div', { class: 'zones' }, zones.map((m, i) => m > 0 && el('i', { style: { flexGrow: String(m / zoneTotal), background: ZONES[i][1] } }))),
+        zones && el('div', { class: 'legend zone-legend' }, zones.map((m, i) => el('span', {}, el('i', { style: { background: ZONES[i][1] } }), ZONES[i][0], el('b', {}, `${m} min`))))),
       paces.length > 0 && el('section', { class: 'card pad' }, el('h2', {}, 'Kilómetro a kilómetro'), el('div', { class: 'splits' }, w.splits.map(([km, p], i) => el('div', {}, el('span', {}, km === 1 ? String(i + 1) : dec(km)), el('span', { class: 'split-track' }, el('i', { class: p === fast ? 'best' : '', style: { width: `${100 - ((p - fast) / (slow - fast || 1)) * 45}%` } })), el('b', {}, pace(p)))))),
-      el('div', { class: `card three ${extra.length < 3 ? 'fewer' : ''}` }, extra.map(([value, label]) => el('div', {}, el('strong', {}, value), el('span', {}, label)))),
+      extra.length > 0 && el('div', { class: `card three ${extra.length < 3 ? 'fewer' : ''}` }, extra.map(([value, label]) => el('div', {}, el('strong', {}, value), el('span', {}, label)))),
+      w.source === 'hc' && el('p', { class: 'hint' }, `De ${appName(w.app)}, por Health Connect.${!w.zones && zones ? ' Las zonas son aproximadas, según tu edad.' : ''}`),
       w.source === 'mano' && el('p', { class: 'hint' }, 'Lo cargaste a mano: las calorías son aproximadas y no hay pulsaciones.'));
   },
 };

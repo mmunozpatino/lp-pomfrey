@@ -1,6 +1,6 @@
 // Lo que se guarda en el dispositivo (localStorage): perfil, objetivos y lo que la persona anota, cambia o borra. Los datos
 // de prueba no se guardan: salen de demo.js, y acá solo van los cambios encima (null = borrado). Con una cuenta no hay
-// datos de prueba: por ahora, solo lo que carga la persona.
+// datos de prueba: lo que se leyó de Health Connect y, encima, lo que carga la persona.
 
 import { DEFAULT_GOALS, DEFAULT_PROFILE, addDays, changeGoals, dayKey, goalStatus, goalsAt, atMinutes } from './health.js';
 import { SCENES, dayUntil, emptyDay, fullDay, historyStart, perfectDay } from './demo.js';
@@ -26,6 +26,8 @@ export function createStore(storage, clock = () => new Date(), { key: KEY = 'lp-
   } catch {
     // Datos rotos: se empieza de nuevo.
   }
+  // Lo que se leyó de Health Connect (lo guarda aparte health-sync.js).
+  let real = {};
   let cache = new Map();
   let cacheStamp = '';
   const listeners = new Set();
@@ -73,7 +75,9 @@ export function createStore(storage, clock = () => new Date(), { key: KEY = 'lp-
       if (cache.has(key)) return cache.get(key);
       const today = store.today();
       let day;
-      if (!demo || state.scene === 'vacio' || key > today || key < store.firstDay()) day = emptyDay();
+      if (key > today || key < store.firstDay()) day = emptyDay();
+      else if (!demo) day = { ...emptyDay(), ...real[key] };
+      else if (state.scene === 'vacio') day = emptyDay();
       else if (key < today) day = fullDay(key);
       else day = state.scene === 'redondo' ? perfectDay(key, goalsAt(state.goalLog, key)) : dayUntil(key, store.minutes());
       const merged = { ...day };
@@ -86,6 +90,12 @@ export function createStore(storage, clock = () => new Date(), { key: KEY = 'lp-
       }
       cache.set(key, merged);
       return merged;
+    },
+    /** Cambia los datos leídos de Health Connect: { clave: { steps, sleep, workouts, weights } }. */
+    setReal(days) {
+      real = days;
+      cache = new Map();
+      listeners.forEach((listener) => listener());
     },
     phase(key) {
       if (key !== store.today()) return 'past';

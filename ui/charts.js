@@ -2,9 +2,9 @@
 import { el, svg } from './dom.js';
 import { dateOf, hm, minutesOf, num, dec, dayKey, MONTHS, weekdayLetter } from './health.js';
 
-export const STAGES = { awake: ['Despierta', 'var(--awake)', 88], rem: ['REM', 'var(--rem)', 66], light: ['Liviano', 'var(--light)', 44], deep: ['Profundo', 'var(--deep)', 22] };
+export const STAGES = { awake: ['Despierta', 'var(--awake)', 88], rem: ['REM', 'var(--rem)', 66], light: ['Liviano', 'var(--light)', 44], deep: ['Profundo', 'var(--deep)', 22], asleep: ['Sin etapas', 'var(--light)', 44] };
 export const stageTotals = (sleep) => {
-  const totals = { rem: 0, light: 0, deep: 0, awake: 0 };
+  const totals = { rem: 0, light: 0, deep: 0, awake: 0, asleep: 0 };
   sleep.stages.forEach(([type, m]) => { totals[type] += m; });
   return totals;
 };
@@ -21,7 +21,7 @@ export function sleepChart(sleep) {
     return bar;
   });
   const totals = stageTotals(sleep);
-  return svg('svg', { viewBox: '0 0 340 90', class: 'chart', role: 'img', 'aria-label': Object.entries(totals).map(([type, m]) => `${STAGES[type][0]} ${hm(m)}`).join(', ') }, bars);
+  return svg('svg', { viewBox: '0 0 340 90', class: 'chart', role: 'img', 'aria-label': Object.entries(totals).filter(([, m]) => m > 0).map(([type, m]) => `${STAGES[type][0]} ${hm(m)}`).join(', ') }, bars);
 }
 
 /** Barritas de 7 días para las tarjetas de Hoy. values: número o null. Devuelve también la línea del objetivo. */
@@ -101,18 +101,19 @@ export function weightChart(weights, from, to) {
     svg('circle', { cx: x(last.at), cy: y(last.kg), r: 5.5, fill: 'var(--accent-text)' }));
 }
 
-export function heartChart(hr, average) {
+export function heartChart(hr, average, top = Math.max(...hr)) {
   const [min, max] = [Math.min(...hr) - 8, Math.max(...hr) + 4];
   const points = hr.map((beat, i) => `${((i / (hr.length - 1)) * 340).toFixed(1)},${(74 - ((beat - min) / (max - min)) * 66).toFixed(1)}`).join(' ');
-  return svg('svg', { viewBox: '0 0 340 78', class: 'chart', role: 'img', 'aria-label': `Pulsaciones: promedio ${average}, máxima ${Math.max(...hr)}` },
+  return svg('svg', { viewBox: '0 0 340 78', class: 'chart', role: 'img', 'aria-label': `Pulsaciones: promedio ${average}, máxima ${top}` },
     svg('polygon', { points: `0,78 ${points} 340,78`, class: 'heart-area' }), svg('polyline', { points, class: 'heart-line' }));
 }
 
-export function routeMap(route, { small = false } = {}) {
+/** real: el recorrido de verdad, que no tiene por qué cerrar ni pasar por el mapa inventado. */
+export function routeMap(route, { small = false, real = false } = {}) {
   const points = route.map((p) => p.join(',')).join(' ');
   const [sx, sy] = route[0];
-  return svg('svg', { viewBox: small ? '4 0 92 60' : '0 0 100 60', class: small ? 'route small' : 'route', 'aria-hidden': small ? 'true' : null, role: small ? null : 'img', 'aria-label': small ? null : 'Recorrido de ejemplo' },
-    !small && [svg('path', { d: 'M-2 14L102 22M-2 34L102 41M-2 52L102 58M18 -2L12 62M41 -2L36 62M66 -2L62 62M88 -2L85 62', class: 'streets' }), svg('path', { d: 'M43 25l17 1.500-1.500 11.500-17-1.500z', class: 'park' })],
-    svg('polygon', { points, class: 'route-line' }), svg('circle', { cx: sx, cy: sy, r: small ? 4.5 : 2.2, class: 'route-start' }));
+  return svg('svg', { viewBox: small ? '4 0 92 60' : '0 0 100 60', class: small ? 'route small' : 'route', 'aria-hidden': small ? 'true' : null, role: small ? null : 'img', 'aria-label': small ? null : real ? 'Recorrido' : 'Recorrido de ejemplo' },
+    !small && !real && [svg('path', { d: 'M-2 14L102 22M-2 34L102 41M-2 52L102 58M18 -2L12 62M41 -2L36 62M66 -2L62 62M88 -2L85 62', class: 'streets' }), svg('path', { d: 'M43 25l17 1.500-1.500 11.500-17-1.500z', class: 'park' })],
+    svg(real ? 'polyline' : 'polygon', { points, class: 'route-line' }), svg('circle', { cx: sx, cy: sy, r: small ? 4.5 : 2.2, class: 'route-start' }));
 }
 export const monthName = (key) => `${MONTHS[dateOf(key).getMonth()].charAt(0).toUpperCase()}${MONTHS[dateOf(key).getMonth()].slice(1)}`;

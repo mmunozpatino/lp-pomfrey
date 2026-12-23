@@ -7,8 +7,8 @@ App Android hecha con Capacitor 8: la pantalla es HTML/JS sin compilar en `ui/`,
 (`ar.lp.pomfrey`). Base copiada de LP Gamp (`C:\Develop\lp-gamp`). Sin web publicada y sin
 servidor: con la cuenta de Google solo se sabe quién entró.
 
-**Estado: todavía no hay nada conectado, y los datos de pasos, sueño y demás son de prueba** (decisión de la usuaria: primero ver la funcionalidad y la experiencia,
-después las conexiones). Lo pendiente, incluidas las conexiones, está en `PENDIENTES.md`.
+**Estado:** pasos, sueño, ejercicios y peso se leen de Health Connect (2026-12-23). Reconocer fotos y códigos sigue simulado.
+El modo de prueba tiene un año de datos inventados. Lo pendiente está en `PENDIENTES.md`.
 
 ## Diseño (aprobado por la usuaria)
 Home "En foco": arriba el último ejercicio (siempre el último, aunque sea de otro día), el sueño grande con sus etapas
@@ -21,7 +21,7 @@ todavía falta, rojo = no se llegó. Letra Onest (`ui/fonts/`, licencia OFL). Si
 - `ui/foods.js`: tabla de comidas, platos de ejemplo y lectura de lo escrito ("2 huevos, media palta"). Tests.
 - `ui/demo.js`: los datos inventados, siempre los mismos para cada día, y los momentos de prueba (`SCENES`).
 - `ui/store.js`: junta los datos de prueba con lo cargado, cambiado o borrado a mano (localStorage,
-  `lp-pomfrey:datos-v1`). Las pantallas solo le hablan a él: al conectar datos reales se reemplaza `demo.js`. Tests.
+  `lp-pomfrey:datos-v1`), o lo leído de Health Connect. Las pantallas solo le hablan a él. Tests.
 - `ui/dom.js`: crear elementos, navegar (cada pantalla y cada hoja es un paso del historial, así anda "Atrás"),
   hojas, avisos con "Deshacer". `ui/charts.js`: gráficos. `ui/views/`: las pantallas. `ui/splash.js`: la apertura.
 - `ui/update-ui.js` y `ui/updates.js`: buscar y bajar versiones.
@@ -42,6 +42,22 @@ todavía falta, rojo = no se llegó. Letra Onest (`ui/fonts/`, licencia OFL). Si
   la de depuración. `ui/firebase-config.js` y `android/app/google-services.json` no son secretos y van en el repo.
 - **Health Connect no usa esta cuenta:** lee del celular con un permiso de Android. La cuenta es para la API de Google Health
   (si hace falta), que pide además su propio permiso, y para lo que necesite un servidor.
+
+## Health Connect (2026-12-23)
+- `LpHealthPlugin.kt` (Kotlin: la librería solo se usa desde ahí) lee y nunca escribe. Devuelve los registros casi crudos, con la app
+  que los escribió. `ui/health-connect.js` (pura, con tests) los pasa a días y elige cuando un dato llega de dos apps:
+  - **Pasos:** la suma de Health Connect, según su orden de prioridad. Si viene vacía, los registros sueltos de la app que anotó más.
+  - **Sueño:** va al día de despertarse. La noche más completa de una sola app (tener etapas vale por 3 horas); las siestas no suman.
+  - **Ejercicios:** si se pisan, el que tiene más detalle. Distancia, calorías y pulsaciones, solo de la app que anotó el ejercicio.
+  - **Peso:** se junta con grasa, masa magra y hueso de hasta 10 minutos antes o después.
+- `ui/health-sync.js`: permisos, lectura por tramos de 30 días (la primera vez, un año; después, lo reciente al abrir y al volver a la app)
+  y lo leído guardado en `lp-pomfrey:health-connect:<uid>`. Solo con una cuenta. `store.setReal` lo pasa a las pantallas, y lo que la
+  persona cambia o borra va encima, como con los datos de prueba.
+- Ajustes > Health Connect (`ui/views/sources.js`): conectar, qué llega y de qué app, y dejar de usarlo.
+- Sin el permiso de datos anteriores, solo da lo de los 30 días previos a conectar. Pide Android 8 (minSdk 26).
+- **Probar en el emulador:** con la versión de depuración, dar los permisos `android.permission.health.WRITE_*` de
+  `android/app/src/debug/AndroidManifest.xml` con `adb shell pm grant` y correr `adb shell am broadcast -n ar.lp.pomfrey/.SeedReceiver`
+  (25 días inventados). La versión publicada no tiene nada de eso.
 
 ## Reglas
 - Los objetivos se guardan con fecha: cambiarlos vale desde hoy y no cambia los días anteriores.
