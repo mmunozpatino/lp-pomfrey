@@ -24,24 +24,30 @@ export function sleepChart(sleep) {
   return svg('svg', { viewBox: '0 0 340 90', class: 'chart', role: 'img', 'aria-label': Object.entries(totals).filter(([, m]) => m > 0).map(([type, m]) => `${STAGES[type][0]} ${hm(m)}`).join(', ') }, bars);
 }
 
-/** Barritas de 7 días para las tarjetas de Hoy. values: número o null. Devuelve también la línea del objetivo. */
-export function miniBars(values, target, color, label) {
-  const max = Math.max(target * 1.15, ...values.map((v) => v ?? 0), 1);
-  const y = 50 - (target / max) * 48;
-  return svg('svg', { viewBox: '0 0 144 52', class: 'chart mini', role: 'img', 'aria-label': label },
+/** El lugar de cada gráfico de Hoy: en un cuadrado, en un cuadrado estirado y en una tarjeta grande. */
+const MINI = { square: [144, 52, 6], wide: [340, 52, 12], big: [340, 98, 12] };
+
+/** Barritas (7 días) para las tarjetas de Hoy. values: número o null. Con objetivo, también su línea. */
+export function miniBars(values, target, color, label, shape = 'square') {
+  const [width, height, gap] = MINI[shape];
+  const bar = (width - gap * (values.length - 1)) / values.length;
+  const max = Math.max((target ?? 0) * 1.15, ...values.map((v) => v ?? 0)) || 1;
+  const y = height - 2 - ((target ?? 0) / max) * (height - 4);
+  return svg('svg', { viewBox: `0 0 ${width} ${height}`, class: 'chart mini', role: 'img', 'aria-label': label },
     values.map((value, i) => {
-      const height = Math.max(value ? 3 : 0, ((value ?? 0) / max) * 48);
-      return svg('rect', { x: i * 21, y: 50 - height, width: 15, height, rx: 4, fill: i === values.length - 1 ? color : 'var(--bar)' });
+      const tall = Math.max(value ? 3 : 0, ((value ?? 0) / max) * (height - 4));
+      return svg('rect', { x: i * (bar + gap), y: height - 2 - tall, width: bar, height: tall, rx: 4, fill: i === values.length - 1 ? color : 'var(--bar)' });
     }),
-    svg('line', { x1: 0, x2: 144, y1: y, y2: y, class: 'goal-line' }));
+    target ? svg('line', { x1: 0, x2: width, y1: y, y2: y, class: 'goal-line' }) : null);
 }
 
-export function sparkline(values, label) {
-  if (values.length < 2) return svg('svg', { viewBox: '0 0 144 52', class: 'chart mini', 'aria-hidden': 'true' });
+export function sparkline(values, label, shape = 'square') {
+  const [width, height] = MINI[shape];
+  if (values.length < 2) return svg('svg', { viewBox: `0 0 ${width} ${height}`, class: 'chart mini', 'aria-hidden': 'true' });
   const [min, max] = [Math.min(...values), Math.max(...values)];
-  const points = values.map((v, i) => [4 + (i / (values.length - 1)) * 134, 44 - ((v - min) / (max - min || 1)) * 34]);
+  const points = values.map((v, i) => [4 + (i / (values.length - 1)) * (width - 10), height - 8 - ((v - min) / (max - min || 1)) * (height - 18)]);
   const [x, y] = points.at(-1);
-  return svg('svg', { viewBox: '0 0 144 52', class: 'chart mini', role: 'img', 'aria-label': label },
+  return svg('svg', { viewBox: `0 0 ${width} ${height}`, class: 'chart mini', role: 'img', 'aria-label': label },
     svg('polyline', { points: points.map((p) => p.map((n) => n.toFixed(1)).join(',')).join(' '), class: 'line' }), svg('circle', { cx: x, cy: y, r: 5, fill: 'var(--accent-text)' }));
 }
 

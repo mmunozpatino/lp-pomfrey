@@ -33,7 +33,7 @@ function account() {
 }
 
 async function reset() {
-  const sure = await openSheet('¿Volver a empezar?', (close) => el('div', { class: 'stack' }, el('p', {}, 'Se borra lo que cargaste a mano, tus objetivos y tus datos en este dispositivo.', store.demo && ' Los datos de prueba vuelven a como estaban.'),
+  const sure = await openSheet('¿Volver a empezar?', (close) => el('div', { class: 'stack' }, el('p', {}, 'Se borra lo que cargaste a mano, tus objetivos, tus datos y cómo ordenaste Hoy en este dispositivo.', store.demo && ' Los datos de prueba vuelven a como estaban.'),
     el('button', { type: 'button', class: 'button danger', onclick: () => close(true) }, 'Borrar y empezar de nuevo'), el('button', { type: 'button', class: 'button', onclick: () => close() }, 'Cancelar')));
   if (sure) toast('Todo como al principio', store.reset());
 }

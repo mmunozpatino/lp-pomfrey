@@ -4,10 +4,11 @@ import { profileSheet } from './goals.js';
 import { connectCard } from './sources.js';
 import { health } from '../health-sync.js';
 import { garmin } from '../garmin-sync.js';
-import { isRead } from '../source.js';
+import { BODY } from './home-items.js';
+import { homeItems } from './home.js';
 import { back, el, empty, go, icon, pageHead, roundButton } from '../dom.js';
-import { STAGES, miniBars, routeMap, sleepChart, sparkline, stageTotals } from '../charts.js';
-import { WORKOUT_TYPES, addDays, dayKcal, dayMove, dayName, dec, hasData, hm, lastDays, mealKcal, metCount, num, pace, plural, relativeDay, timeOf, timeline, trend, weekStart, weightChange, workoutName } from '../health.js';
+import { STAGES, sleepChart, stageTotals } from '../charts.js';
+import { WORKOUT_TYPES, addDays, dayName, dec, hasData, hm, mealKcal, metCount, num, pace, relativeDay, timeOf, timeline, weightChange, workoutName } from '../health.js';
 
 export const stateClass = { ok: 'text-ok', open: 'text-low', miss: 'text-out', none: 'text-muted' };
 
@@ -21,17 +22,6 @@ export const workoutTitle = (workout) => {
   if (workout.name) return workout.km ? `${workout.name}, ${dec(workout.km)} km` : workout.name;
   return workout.km ? `${type.verb} ${dec(workout.km)} km` : type.verb;
 };
-
-function workoutCard(found, today) {
-  const { key, workout, more } = found;
-  const when = key === today ? 'Hoy' : relativeDay(key, today);
-  return el('div', { class: 'stack-tight' },
-    el('button', { type: 'button', class: 'card workout-card', onclick: () => go('workout', { id: workout.id }) },
-      el('span', { class: 'badge' }, icon(workout.type, 24)),
-      el('span', { class: 'grow' }, el('strong', {}, workoutTitle(workout)), el('span', {}, `${when} ${timeOf(workout.at)}, ${workoutText(workout)}`)),
-      workout.route ? routeMap(workout.route, { small: true, real: isRead(workout) }) : icon('next', 20)),
-    more > 0 && el('button', { type: 'button', class: 'link more', onclick: () => go('history', { tab: 'actividad' }) }, `+${more} más`));
-}
 
 export function sleepCard(sleep, status, { title = 'Sueño de anoche', onclick } = {}) {
   const totals = stageTotals(sleep);
@@ -47,36 +37,11 @@ export function sleepCard(sleep, status, { title = 'Sueño de anoche', onclick }
   return onclick ? el('button', { type: 'button', class: 'card sleep-card', onclick }, inside) : el('section', { class: 'card sleep-card detailed' }, inside);
 }
 
-const stressWord = (n) => (n <= 25 ? 'muy bajo' : n <= 50 ? 'bajo' : n <= 75 ? 'medio' : 'alto');
-/** Lo que solo da Garmin: Body Battery, estrés, pulsaciones en reposo… */
+/** Lo que solo da Garmin, en el detalle de un día. */
 function bodyCard(body) {
-  const items = body && [
-    body.battery && [num(body.battery), 'Body Battery', body.charged && body.drained && `+${body.charged} y −${body.drained}`],
-    body.stress && [num(body.stress), 'Estrés', stressWord(body.stress)],
-    body.rest && [num(body.rest), 'Pulsaciones', 'en reposo'],
-    body.hrv && [`${num(body.hrv)} ms`, 'Variabilidad', body.hrvStatus ?? 'del pulso'],
-    body.spo2 && [`${num(body.spo2)} %`, 'Oxígeno', 'en sangre'],
-    body.water && [`${dec(body.water / 1000)} l`, 'Agua', body.waterGoal && `de ${dec(body.waterGoal / 1000)} l`],
-  ].filter(Boolean);
+  const items = body && Object.values(BODY).filter(([, , , raw]) => raw(body)).map(([value, label, note]) => [value(body), label, note(body)]);
   if (!items?.length) return null;
-  return el('section', { class: 'card pad' }, el('h2', {}, 'Cómo está tu cuerpo'), el('div', { class: 'body-grid' }, items.map(([value, label, note]) => el('div', {}, el('strong', {}, value), el('b', {}, label), note && el('span', {}, note)))), el('p', { class: 'hint' }, 'De Garmin Connect.'));
-}
-
-const tile = (label, value, status, chart, onclick) => el('button', { type: 'button', class: 'card tile', onclick },
-  el('span', { class: 'label' }, label), el('strong', {}, value), el('span', { class: `tile-note ${status[0]}` }, status[1]), chart);
-
-function tiles(key, day, status) {
-  const by = Object.fromEntries(status.map((s) => [s.goal, s]));
-  const week = lastDays(key, 7).map((k) => store.day(k));
-  const weights = store.weights(366).filter((w) => w.at.slice(0, 10) <= key);
-  const color = (s) => ({ ok: 'var(--ok)', open: 'var(--accent)', miss: 'var(--out)', none: 'var(--bar)' })[s.state];
-  const note = (s) => [stateClass[s.state], s.text];
-  const recent = weights.filter((w) => w.at.slice(0, 10) >= addDays(key, -30));
-  return el('div', { class: 'tiles' },
-    tile('Pasos', day.steps == null ? '–' : num(day.steps), note(by.steps), miniBars(week.map((d) => d.steps), by.steps.target, color(by.steps), 'Pasos de los últimos 7 días'), () => go('history', { tab: 'actividad' })),
-    tile('Calorías', num(dayKcal(day)), note(by.kcal), miniBars(week.map(dayKcal), by.kcal.target, by.kcal.state === 'open' ? 'var(--low)' : color(by.kcal), 'Calorías de los últimos 7 días'), () => go('history', { tab: 'comida' })),
-    tile('Ejercicio', `${num(dayMove(day))} min`, note(by.move), miniBars(week.map(dayMove), by.move.target, color(by.move), 'Ejercicio de los últimos 7 días'), () => go('history', { tab: 'actividad' })),
-    tile('Peso', weights.length ? `${dec(weights[0].kg)} kg` : '–', ['text-muted', recent.length > 1 ? `${trend(recent.at(-1).kg, recent[0].kg)} en un mes` : weights.length ? relativeDay(weights[0].at.slice(0, 10), store.today()) : 'Sin datos'], sparkline(recent.map((w) => w.kg).reverse(), 'Peso del último mes'), () => go('history', { tab: 'peso' })));
+  return el('section', { class: 'card pad' }, el('h2', {}, 'Cómo estuvo tu cuerpo'), el('div', { class: 'body-grid' }, items.map(([value, label, note]) => el('div', {}, el('strong', {}, value), el('b', {}, label), note && el('span', {}, note)))), el('p', { class: 'hint' }, store.demo ? 'Datos de prueba.' : 'De Garmin Connect.'));
 }
 
 /** Un renglón de la línea de tiempo. */
@@ -91,15 +56,6 @@ export function eventRow({ type, at, item }, today) {
   return row('weight', 'Peso', weightChange(item, previous, today), `${dec(item.kg)} kg`, () => go('history', { tab: 'peso' }), 'weight');
 }
 export const eventList = (day, today) => el('div', { class: 'events' }, timeline(day).map((event) => eventRow(event, today)));
-
-function strengthNote() {
-  const { strength } = store.goals();
-  if (!strength) return null;
-  const today = store.today();
-  let done = 0;
-  for (let key = weekStart(today); key <= today; key = addDays(key, 1)) if (store.day(key).workouts.some((w) => w.type === 'fuerza')) done += 1;
-  return el('div', { class: 'card row-card' }, icon('strength'), el('span', { class: 'grow' }, el('strong', {}, 'Fuerza esta semana')), el('b', { class: done >= strength ? 'text-ok' : 'text-low' }, `${done} de ${plural(strength, 'día', 'días')}`));
-}
 
 export const today = {
   draw() {
@@ -118,12 +74,7 @@ export const today = {
       connectCard(),
       !anything && empty('Todavía no hay nada por acá', health.connected || garmin.connected ? 'Cuando lleguen datos del reloj y la balanza, los vas a ver en esta pantalla. Mientras tanto, podés cargar una comida.' : 'Podés empezar cargando una comida.',
         el('button', { type: 'button', class: 'button primary', onclick: () => go('food') }, 'Cargar una comida')),
-      last && workoutCard(last, key),
-      day.sleep ? sleepCard(day.sleep, status[1], { onclick: () => go('history', { tab: 'sueno' }) })
-        : anything && el('div', { class: 'card row-card' }, icon('sleep'), el('span', { class: 'grow' }, el('strong', {}, 'Sueño de anoche'), el('span', {}, 'Todavía no llegó'))),
-      anything && tiles(key, day, status),
-      bodyCard(day.body),
-      strengthNote());
+      anything && homeItems(key));
   },
 };
 

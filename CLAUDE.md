@@ -11,8 +11,8 @@ servidor: con la cuenta de Google solo se sabe quién entró.
 El modo de prueba tiene un año de datos inventados. Lo pendiente está en `PENDIENTES.md`.
 
 ## Diseño (aprobado por la usuaria)
-Home "En foco": arriba el último ejercicio (siempre el último, aunque sea de otro día), el sueño grande con sus etapas
-y cuatro tarjetas. Solo oscuro: fondo `#08090d`, tarjetas `#13131b`, violeta `#8447f0`. Verde = cumplido, mostaza =
+Home "En foco": de fábrica, arriba el último ejercicio (siempre el último, aunque sea de otro día), el sueño grande con sus etapas
+y cuatro tarjetas; cada persona la cambia (ver "Hoy editable"). Solo oscuro: fondo `#08090d`, tarjetas `#13131b`, violeta `#8447f0`. Verde = cumplido, mostaza =
 todavía falta, rojo = no se llegó. Letra Onest (`ui/fonts/`, licencia OFL). Sin rótulos en mayúsculas ni ` · `.
 Ícono: "el trazo del pulso" (corazón de una línea con chispa). Apertura: la misma línea se dibuja y termina en la chispa.
 
@@ -67,8 +67,17 @@ todavía falta, rojo = no se llegó. Letra Onest (`ui/fonts/`, licencia OFL). Si
 - `ui/garmin.js` (pura, con tests): respuestas a días, y `joinDays`, que las junta con Health Connect: pasos y números de cada ejercicio, de
   Garmin; etapas del sueño con su hora, recorrido y pulsaciones, de Health Connect. `ui/garmin-sync.js`: lectura y `lp-pomfrey:garmin:<uid>`.
 - **Cuidado:** el peso llega en gramos aunque la documentación diga kilos; las horas "Local" del sueño son milisegundos que se leen como UTC.
-- Solo Garmin: puntaje del sueño, Body Battery, estrés, pulsaciones en reposo, variabilidad, oxígeno y agua ("Cómo está tu cuerpo" en Hoy).
+- Solo Garmin: puntaje del sueño, Body Battery, estrés, pulsaciones en reposo, variabilidad, oxígeno y agua (en Hoy, y en el detalle de un día).
 - **Probar sin clave:** `node scripts/garmin-falso.mjs` (datos inventados) con la versión de depuración en el emulador; adentro dice cómo.
+
+## Hoy editable (2026-12-23, diseño aprobado por la usuaria: página "Hoy editable" del canvas)
+- Una sola lista en orden; cada dato es Grande (todo el ancho, con gráfico), Cuadrado (número y objetivo) o Chico (solo el número), o está
+  oculto. Los chicos seguidos comparten tarjeta; un cuadrado que queda solo se estira.
+- `ui/home.js` (pura, con tests): qué se puede poner, el orden de fábrica y los renglones. Se guarda en `store.state.home`; `null` = el de
+  fábrica (así, al ponerle objetivo a la fuerza, aparece sola). Un dato nuevo de una versión futura cae en "Para agregar".
+- `ui/views/home-items.js`: cada dato en cada tamaño, para Hoy y para la edición. Lo que solo da el reloj no se muestra en Hoy si no llegó nada
+  en 7 días. `ui/views/home.js`: Hoy y la edición (botón al final o mantener apretada una tarjeta; tocar, arrastrar desde los puntitos).
+- "Atrás" sale sin guardar, con un aviso que permite guardar. "N de 4 objetivos" cuenta todos, aunque estén ocultos.
 
 ## Reglas
 - Los objetivos se guardan con fecha: cambiarlos vale desde hoy y no cambia los días anteriores.
