@@ -1,15 +1,17 @@
 // Objetivos y lo recomendado según el perfil y las últimas semanas.
 import { store } from '../app-store.js';
 import { choices, el, field, go, icon, openSheet, pageHead, render, stepper, toast } from '../dom.js';
-import { ACTIVITY, GOALS, GOAL_INFO, addDays, average, clampGoal, dailyKcal, dayMove, dec, goalAdvice, goalText, hm, joinWords, lastDays, num, parseNumber, plural, stepGoal, weekStart, weekday } from '../health.js';
+import { ACTIVITY, GOAL_INFO, addDays, average, clampGoal, dailyKcal, dayMove, dec, goalAdvice, goalText, goalsFor, hm, joinWords, lastDays, num, parseNumber, plural, stepGoal, weekStart, weekday } from '../health.js';
 
 const currentKg = () => store.weights()[0]?.kg ?? null;
+/** Las calorías para mantener el peso. null si faltan datos o no registra comidas. */
 const maintain = () => {
+  if (!store.tracksFood) return null;
   const kg = currentKg();
   return kg && store.hasProfile ? dailyKcal(store.state.profile, kg) : null;
 };
 const noteOf = (goal, days) => {
-  const judged = days.map((key) => store.status(key)[GOALS.indexOf(goal)]).filter((s) => s.state === 'ok' || s.state === 'miss');
+  const judged = days.map((key) => store.status(key).find((s) => s.goal === goal)).filter((s) => s.state === 'ok' || s.state === 'miss');
   return judged.length ? `${judged.filter((s) => s.state === 'ok').length} de ${plural(judged.length, goal === 'sleep' ? 'noche' : 'día', goal === 'sleep' ? 'noches' : 'días')}` : 'Sin datos';
 };
 
@@ -51,7 +53,7 @@ export const goals = {
     for (let key = weekStart(today); key <= today; key = addDays(key, 1)) if (store.day(key).workouts.some((w) => w.type === 'fuerza')) strengthDone += 1;
     return el('div', { class: 'stack' }, el('h1', {}, 'Objetivos'),
       el('button', { type: 'button', class: 'hero-button', onclick: () => go('advice') }, el('span', { class: 'grow' }, el('strong', {}, 'Recomendado para vos'), el('span', {}, 'Según tus datos y tus últimas semanas')), icon('next', 22)),
-      GOALS.map((goal) => {
+      goalsFor(store.tracksFood).map((goal) => {
         const info = GOAL_INFO[goal];
         const advice = goalAdvice(goal, values[goal], kcalFor);
         return el('section', { class: 'card goal' }, el('div', { class: 'goal-top' }, icon(goal), el('h2', {}, info.name), el('span', {}, noteOf(goal, week))),
@@ -99,8 +101,11 @@ export const advice = {
   draw() {
     const { age, height, activity } = store.state.profile;
     const kg = currentKg();
+    const food = store.tracksFood;
+    const about = store.hasProfile ? `Actividad ${ACTIVITY[activity].name.toLowerCase()}. ${kg ? 'El peso es el último que se anotó.' : food ? 'Falta tu peso para calcular las calorías.' : ''}`
+      : food ? 'Con tu edad, tu altura y tu peso puedo calcular las calorías.' : 'Con tu edad puedo calcular tus zonas de pulsaciones al entrenar.';
     return el('div', { class: 'stack' }, pageHead('Recomendado para vos'),
-      el('section', { class: 'card pad profile-card' }, el('div', { class: 'grow' }, el('strong', {}, store.hasProfile ? `${age} años, ${dec(height / 100, 2)} m${kg ? `, ${dec(kg)} kg` : ''}` : 'Faltan tus datos'), el('p', { class: 'sub' }, store.hasProfile ? `Actividad ${ACTIVITY[activity].name.toLowerCase()}. ${kg ? 'El peso es el último que se anotó.' : 'Falta tu peso para calcular las calorías.'}` : 'Con tu edad, tu altura y tu peso puedo calcular las calorías.')), el('button', { type: 'button', class: 'link', onclick: profileSheet }, store.hasProfile ? 'Editar' : 'Completar')),
+      el('section', { class: 'card pad profile-card' }, el('div', { class: 'grow' }, el('strong', {}, store.hasProfile ? `${age} años, ${dec(height / 100, 2)} m${kg ? `, ${dec(kg)} kg` : ''}` : 'Faltan tus datos'), el('p', { class: 'sub' }, about)), el('button', { type: 'button', class: 'link', onclick: profileSheet }, store.hasProfile ? 'Editar' : 'Completar')),
       advices().map((r) => el('section', { class: 'card pad advice' }, el('div', { class: 'advice-top' }, el('div', { class: 'grow' }, el('h2', { class: 'label' }, r.name), el('strong', {}, r.value)),
         r.on ? el('span', { class: 'pill ok' }, icon('check', 16), 'En uso') : el('button', { type: 'button', class: 'button light', onclick: () => change(r.use, `${r.name}: objetivo actualizado`) }, r.action ?? 'Usar')),
         el('p', {}, r.why), el('p', { class: 'hint' }, r.source))),
@@ -128,7 +133,7 @@ export async function profileSheet() {
       if (a == null || a < 18 || a > 110) error.textContent = 'La edad va de 18 a 110: las guías que usa la app son para personas adultas.';
       else if (h == null || h < 120 || h > 230) error.textContent = 'La altura va en centímetros, por ejemplo 165.';
       else close({ ...profile, age: Math.round(a), height: Math.round(h) });
-    } }, el('div', { class: 'two' }, field('Edad', age), field('Altura en cm', height)), el('div', { class: 'field' }, el('span', {}, 'La fórmula de calorías usa'), sex), el('div', { class: 'field' }, el('span', {}, 'Cuánto te movés'), activity), error, el('button', { class: 'button primary large' }, 'Guardar'));
+    } }, el('div', { class: 'two' }, field('Edad', age), field('Altura en cm', height)), store.tracksFood && el('div', { class: 'field' }, el('span', {}, 'La fórmula de calorías usa'), sex), el('div', { class: 'field' }, el('span', {}, 'Cuánto te movés'), activity), error, el('button', { class: 'button primary large' }, 'Guardar'));
   });
   if (!saved) return;
   try {

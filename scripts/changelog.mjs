@@ -14,7 +14,8 @@ import { fileURLToPath } from 'node:url';
 /** Cuántas versiones viajan dentro de la app. */
 export const MAX_VERSIONS = 40;
 
-const TRAILER = /^(co-authored-by|signed-off-by):/i;
+const TRAILER = /^((co-authored-by|signed-off-by):|(🤖 )?generated with \[)/i;
+const LIST_ITEM = /^[-*•]\s/;
 
 /** "v0.1.12" -> [0, 1, 12]. null si no es una versión. */
 export function versionParts(text) {
@@ -28,13 +29,13 @@ export function compareVersions(a, b) {
   return 0;
 }
 
-/** El cuerpo del commit en párrafos: une las líneas cortadas y saca las líneas de autoría. */
+/** El cuerpo del commit en párrafos: une las líneas cortadas (menos las de una lista) y saca las líneas de autoría. */
 export function commitBody(text) {
   const lines = String(text ?? '').split(/\r?\n/).filter((line) => !TRAILER.test(line.trim()));
   return lines
     .join('\n')
     .split(/\n\s*\n/)
-    .map((paragraph) => paragraph.split('\n').map((line) => line.trim()).filter(Boolean).join(' '))
+    .map((paragraph) => paragraph.split('\n').map((line) => line.trim()).filter(Boolean).reduce((text, line) => text + (text && (LIST_ITEM.test(line) ? '\n' : ' ')) + line, ''))
     .filter(Boolean)
     .join('\n\n');
 }
@@ -50,7 +51,7 @@ export function parseLog(output) {
     .filter((record) => record.trim())
     .map((record) => {
       const [title, body = ''] = record.split(FIELD);
-      return { title: title.trim(), body: commitBody(body) };
+      return { title: title.trim().replace(/\s*\(#\d+\)$/, ''), body: commitBody(body) };
     })
     .filter((change) => change.title);
 }

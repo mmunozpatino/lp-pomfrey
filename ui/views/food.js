@@ -121,6 +121,7 @@ const exit = () => back();
 
 export const food = {
   full: true,
+  when: () => store.tracksFood,
   draw(params, { onLeave }) {
     onLeave(() => stopCamera());
     if (picked.mode === 'escribir') return writeScreen();
@@ -235,6 +236,7 @@ const amountText = (item) => (item.portion ? `${dec(item.g / 100, item.g % 100 ?
 
 export const meal = {
   full: true,
+  when: () => store.tracksFood,
   draw({ id, draft: isDraft }) {
     if (id && draft?.meal.id !== id) {
       const saved = store.find('meals', id);
