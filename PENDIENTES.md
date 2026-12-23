@@ -6,8 +6,12 @@
       masa magra y el hueso.
 - [ ] API de Google Health, solo si Health Connect no alcanza: usa la cuenta de Google con permisos aparte. En modo de prueba de
       Google el permiso vence a los 7 días.
-- [ ] Garmin: ver qué escribe Garmin Connect en Health Connect (pasos, etapas del sueño, ejercicios, recorrido,
-      pulsaciones) y si hace falta algo más.
+- [ ] Garmin directo, con la API Personal (revisada el 2026-12-23; docs: https://developer.garmin.com/gc-developer-program/personal/).
+      Es para los datos propios y uso no comercial: cada persona crea su clave en Garmin Connect web (vence a los 30, 90, 180 días o un
+      año) y con ella se pide un token de 24 h. Solo consulta, sin servidor. La clave es un secreto: nunca en el repo.
+      Suma a Health Connect: HRV, estrés, Body Battery, puntaje de sueño, SpO2, VO2 máx., pulsaciones en reposo, nutrición y el
+      archivo de cada ejercicio (en general FIT: recorrido y vueltas). El sueño trae los minutos por etapa, no la línea de tiempo: para
+      eso sigue Health Connect. Límite de consultas sin publicar.
 - [ ] Reconocer la comida de una foto de verdad (hoy propone un plato de ejemplo).
 - [ ] Leer códigos de barras de verdad y buscar el producto.
 - [x] Qué manda cuando el mismo dato llega de dos lados (está en CLAUDE.md, sección Health Connect).
