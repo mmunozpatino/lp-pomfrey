@@ -58,3 +58,5 @@ dependencies {
 }
 
 apply from: 'capacitor.build.gradle'
+// Login con Google: google-services.json (no es secreto) dice a qué proyecto de Firebase pertenece la app.
+apply plugin: 'com.google.gms.google-services'
