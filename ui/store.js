@@ -3,7 +3,7 @@
 // datos de prueba: lo que se leyó de Health Connect y, encima, lo que carga la persona.
 
 import { DEFAULT_GOALS, DEFAULT_PROFILE, addDays, changeGoals, dayKey, goalStatus, goalsAt, goalsFor, atMinutes } from './health.js';
-import { cleanHome, originalHome, sameHome } from './home.js';
+import { cleanHome, originalHome, restoreFood, sameHome, withoutFood } from './home.js';
 import { SCENES, dayUntil, emptyDay, fullDay, historyStart, perfectDay } from './demo.js';
 
 const LISTS = ['meals', 'workouts', 'weights'];
@@ -164,9 +164,14 @@ export function createStore(storage, clock = () => new Date(), { key: KEY = 'lp-
       commit({ goalLog: changeGoals(state.goalLog, store.today(), patch) });
       return () => commit({ goalLog: before });
     },
-    /** Lo que se ve en Hoy, en orden. */
-    home: () => state.home ?? originalHome(store.goals().strength),
-    setHome: (items) => commit({ home: sameHome(items, originalHome(store.goals().strength)) ? null : cleanHome(items) }),
+    /** Lo que se ve en Hoy, en orden, y cómo viene de fábrica. Sin registrar comidas, sin las calorías (que no pierden su lugar). */
+    home: () => (state.home && !state.food ? withoutFood(state.home) : state.home) ?? store.factoryHome(),
+    factoryHome: () => (state.food ? originalHome(store.goals().strength) : withoutFood(originalHome(store.goals().strength))),
+    setHome(items) {
+      if (sameHome(items, store.factoryHome())) return commit({ home: null });
+      const before = state.home ?? originalHome(store.goals().strength);
+      return commit({ home: cleanHome(state.food ? items : restoreFood(before, withoutFood(items))) });
+    },
     setProfile: (patch) => commit({ profile: { ...state.profile, ...patch }, profileSaved: true }),
     /** Registrar comidas o no. No borra nada: al volver a activarlo está todo. */
     setTracksFood: (on) => commit({ food: Boolean(on) }),

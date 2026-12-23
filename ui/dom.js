@@ -41,6 +41,10 @@ const ICONS = {
   minus: 'M6 12h12',
   plus: 'M12 6v12M6 12h12',
   close: 'M7 7l10 10M17 7L7 17',
+  up: 'M12 19V5M6 11l6-6 6 6',
+  down: 'M12 5v14M6 13l6 6 6-6',
+  hide: 'M4 4l16 16M9.500 5.800A9.500 9.500 0 0 1 12 5.500c5 0 8 4 9 6.500-.4 1-1.200 2.300-2.300 3.500M6 7.500C4.300 8.900 3.400 10.700 3 12c1 2.500 4 6.500 9 6.500 1.500 0 2.800-.3 4-.9M10 10a3 3 0 0 0 4 4',
+  grip: 'M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01',
   check: 'M5 12.500l4.500 4.500L19 7.500',
   bolt: 'M13 3L5 14h6l-1 7 8-11h-6z',
   image: 'M6.500 4.500h11a3 3 0 0 1 3 3v9a3 3 0 0 1-3 3h-11a3 3 0 0 1-3-3v-9a3 3 0 0 1 3-3zM4 16l5-5 4 4 3-3 4 4',
@@ -219,12 +223,12 @@ export const sheetOpen = () => sheets.length > 0;
 // ---------- Avisos ----------
 
 let toastTimer = 0;
-/** Un aviso abajo, con "Deshacer" si se le pasa `undo`. */
-export function toast(text, undo = null) {
+/** Un aviso abajo, con "Deshacer" (u otra acción) si se le pasa `undo`. */
+export function toast(text, undo = null, action = 'Deshacer') {
   $('#toast')?.remove();
   clearTimeout(toastTimer);
   const node = el('div', { id: 'toast', role: 'status' }, el('span', {}, text),
-    undo && el('button', { type: 'button', onclick: () => { undo(); node.remove(); } }, 'Deshacer'));
+    undo && el('button', { type: 'button', onclick: () => { undo(); node.remove(); } }, action));
   ([...document.querySelectorAll('dialog[open]')].at(-1) ?? document.body).append(node);
   toastTimer = setTimeout(() => node.remove(), undo ? 6000 : 3500);
 }

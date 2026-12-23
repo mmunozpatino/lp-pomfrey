@@ -6,6 +6,7 @@ import { startUpdates } from './update-ui.js';
 import { checkSession, session } from './auth.js';
 import { showLogin } from './views/login.js';
 import { today, day } from './views/today.js';
+import { arrange } from './views/home.js';
 import { food, meal } from './views/food.js';
 import { workout } from './views/workout.js';
 import { history, month } from './views/history.js';
@@ -29,7 +30,7 @@ drawTabs();
 store.subscribe(drawTabs);
 
 const inside = session.mode !== 'login';
-if (inside) startViews({ today, day, food, meal, workout, history, month, goals, advice, settings, sources, garmin: garminView });
+if (inside) startViews({ today, arrange, day, food, meal, workout, history, month, goals, advice, settings, sources, garmin: garminView });
 else showLogin();
 
 // La cámara no se redibuja: se apagaría. Las demás pantallas, siempre que cambien los datos.

@@ -49,7 +49,7 @@ function foodSwitch() {
 async function reset() {
   // Sin registrar comidas no se ven, pero esto también las borra: se avisa.
   const hiddenMeals = !store.tracksFood && Object.values(store.state.changes.meals).some(Boolean);
-  const sure = await openSheet('¿Volver a empezar?', (close) => el('div', { class: 'stack' }, el('p', {}, `Se borra lo que cargaste a mano${hiddenMeals ? ' (también las comidas guardadas)' : ''}, tus objetivos y tus datos en este dispositivo.`, store.demo && ' Los datos de prueba vuelven a como estaban.'),
+  const sure = await openSheet('¿Volver a empezar?', (close) => el('div', { class: 'stack' }, el('p', {}, `Se borra lo que cargaste a mano${hiddenMeals ? ' (también las comidas guardadas)' : ''}, tus objetivos, tus datos y cómo ordenaste Hoy en este dispositivo.`, store.demo && ' Los datos de prueba vuelven a como estaban.'),
     el('button', { type: 'button', class: 'button danger', onclick: () => close(true) }, 'Borrar y empezar de nuevo'), el('button', { type: 'button', class: 'button', onclick: () => close() }, 'Cancelar')));
   if (sure) toast('Todo como al principio', store.reset());
 }
