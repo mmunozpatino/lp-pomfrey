@@ -1,9 +1,11 @@
 // Hoy, y cualquier otro día: las mismas tarjetas, y en los días anteriores también su línea de tiempo.
 import { store } from '../app-store.js';
 import { profileSheet } from './goals.js';
+import { connectCard } from './sources.js';
+import { health } from '../health-sync.js';
 import { back, el, empty, go, icon, pageHead, roundButton } from '../dom.js';
 import { STAGES, miniBars, routeMap, sleepChart, sparkline, stageTotals } from '../charts.js';
-import { WORKOUT_TYPES, addDays, dayKcal, dayMove, dayName, dec, hasData, hm, lastDays, mealKcal, metCount, num, pace, plural, relativeDay, timeOf, timeline, trend, weekStart, weightChange } from '../health.js';
+import { WORKOUT_TYPES, addDays, dayKcal, dayMove, dayName, dec, hasData, hm, lastDays, mealKcal, metCount, num, pace, plural, relativeDay, timeOf, timeline, trend, weekStart, weightChange, workoutName } from '../health.js';
 
 export const stateClass = { ok: 'text-ok', open: 'text-low', miss: 'text-out', none: 'text-muted' };
 
@@ -14,6 +16,7 @@ export function workoutText(workout) {
 }
 export const workoutTitle = (workout) => {
   const type = WORKOUT_TYPES[workout.type];
+  if (workout.name) return workout.km ? `${workout.name}, ${dec(workout.km)} km` : workout.name;
   return workout.km ? `${type.verb} ${dec(workout.km)} km` : type.verb;
 };
 
@@ -24,7 +27,7 @@ function workoutCard(found, today) {
     el('button', { type: 'button', class: 'card workout-card', onclick: () => go('workout', { id: workout.id }) },
       el('span', { class: 'badge' }, icon(workout.type, 24)),
       el('span', { class: 'grow' }, el('strong', {}, workoutTitle(workout)), el('span', {}, `${when} ${timeOf(workout.at)}, ${workoutText(workout)}`)),
-      workout.route ? routeMap(workout.route, { small: true }) : icon('next', 20)),
+      workout.route ? routeMap(workout.route, { small: true, real: workout.source === 'hc' }) : icon('next', 20)),
     more > 0 && el('button', { type: 'button', class: 'link more', onclick: () => go('history', { tab: 'actividad' }) }, `+${more} más`));
 }
 
@@ -36,7 +39,7 @@ export function sleepCard(sleep, status, { title = 'Sueño de anoche', onclick }
       el('span', { class: `pill ${status.state === 'ok' ? 'ok' : 'out'}` }, status.text)),
     sleepChart(sleep),
     el('span', { class: 'chart-ends' }, el('span', {}, timeOf(sleep.start)), el('span', {}, timeOf(sleep.end))),
-    el('span', { class: 'legend' }, ['awake', 'rem', 'light', 'deep'].map((type) => el('span', {}, el('i', { style: { background: STAGES[type][1] } }), onclick ? STAGES[type][0] : [STAGES[type][0], el('b', {}, hm(totals[type]))]))),
+    el('span', { class: 'legend' }, ['awake', 'rem', 'light', 'deep', 'asleep'].filter((type) => (type === 'asleep' ? totals.asleep : !totals.asleep || totals[type])).map((type) => el('span', {}, el('i', { style: { background: STAGES[type][1] } }), onclick ? STAGES[type][0] : [STAGES[type][0], el('b', {}, hm(totals[type]))]))),
   ];
   return onclick ? el('button', { type: 'button', class: 'card sleep-card', onclick }, inside) : el('section', { class: 'card sleep-card detailed' }, inside);
 }
@@ -64,7 +67,7 @@ export function eventRow({ type, at, item }, today) {
     el('time', {}, timeOf(at)), el('span', { class: `event-icon ${cls}` }, icon(name, 19)),
     el('span', { class: 'grow' }, el('strong', {}, title), el('span', {}, sub)), el('b', {}, value));
   if (type === 'meal') return row('kcal', item.kind, item.title, `${num(mealKcal(item))} kcal`, () => go('meal', { id: item.id }), 'meal');
-  if (type === 'workout') return row(item.type, WORKOUT_TYPES[item.type].name, item.km ? `${dec(item.km)} km` : workoutText(item), `${num(item.min)} min`, () => go('workout', { id: item.id }), 'workout');
+  if (type === 'workout') return row(item.type, workoutName(item), item.km ? `${dec(item.km)} km` : workoutText(item), `${num(item.min)} min`, () => go('workout', { id: item.id }), 'workout');
   if (type === 'sleep') return row('sleep', 'Te despertaste', `Te dormiste a las ${timeOf(item.start)}`, hm(item.minutes), () => go('history', { tab: 'sueno', night: at.slice(0, 10) }), 'sleep');
   const previous = store.weights().find((w) => w.at < item.at) ?? null;
   return row('weight', 'Peso', weightChange(item, previous, today), `${dec(item.kg)} kg`, () => go('history', { tab: 'peso' }), 'weight');
@@ -94,7 +97,8 @@ export const today = {
         roundButton('gear', 'Ajustes', () => go('settings'))),
       met === 4 && el('div', { class: 'card discharge' }, icon('spark', 26), el('div', {}, el('strong', {}, 'Alta médica'), el('p', {}, 'Hoy cumpliste los cuatro objetivos.'))),
       !store.hasProfile && el('button', { type: 'button', class: 'card row-card', onclick: profileSheet }, icon('target'), el('span', { class: 'grow' }, el('strong', {}, 'Contame de vos'), el('span', {}, 'Edad, altura y cuánto te movés, para recomendarte objetivos')), icon('next', 20)),
-      !anything && empty('Todavía no hay nada por acá', 'Cuando lleguen datos del reloj y la balanza, los vas a ver en esta pantalla. Mientras tanto, podés cargar una comida.',
+      connectCard(),
+      !anything && empty('Todavía no hay nada por acá', health.connected ? 'Cuando lleguen datos del reloj y la balanza, los vas a ver en esta pantalla. Mientras tanto, podés cargar una comida.' : 'Podés empezar cargando una comida.',
         el('button', { type: 'button', class: 'button primary', onclick: () => go('food') }, 'Cargar una comida')),
       last && workoutCard(last, key),
       day.sleep ? sleepCard(day.sleep, status[1], { onclick: () => go('history', { tab: 'sueno' }) })

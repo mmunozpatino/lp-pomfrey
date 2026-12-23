@@ -2,7 +2,7 @@
 import { store } from '../app-store.js';
 import { choices, el, empty, field, go, icon, openSheet, pageHead, roundButton, stepper, swap, toast } from '../dom.js';
 import { dayBars, monthName, nightsChart, weightChart } from '../charts.js';
-import { WORKOUT_TYPES, addDays, average, dateOf, dayKcal, dayMove, dayName, dec, hasData, hm, lastDays, mealKcal, metCount, num, parseNumber, plural, relativeDay, timeOf, trend, weekStart, weekdayLetter } from '../health.js';
+import { addDays, average, dateOf, dayKcal, dayMove, dayName, dec, hasData, hm, lastDays, mealKcal, metCount, num, parseNumber, plural, relativeDay, timeOf, trend, weekStart, weekdayLetter, workoutName } from '../health.js';
 import { eventList, goalRows, sleepCard } from './today.js';
 import { workoutSheet } from './workout.js';
 
@@ -60,7 +60,7 @@ function activity(params) {
       }), goals.steps, { format: (v) => (v >= 1000 ? `${dec(Math.floor(v / 100) / 10)}k` : num(v)), onPick: (key) => go('day', { key }), label: 'Pasos por día' })),
     el('div', { class: 'section-head' }, el('h2', {}, 'Ejercicios')),
     workouts.length ? el('div', { class: 'card list' }, workouts.map(({ key, w }) => el('button', { type: 'button', class: 'list-row', onclick: () => go('workout', { id: w.id }) }, el('span', { class: 'text-ok' }, icon(w.type)),
-      el('span', { class: 'grow' }, el('strong', {}, WORKOUT_TYPES[w.type].name), el('span', {}, `${relativeDay(key, today)}${w.km ? `, ${dec(w.km)} km` : ''}`)), el('b', {}, `${num(w.min)} min`)))) : none('ejercicios'),
+      el('span', { class: 'grow' }, el('strong', {}, workoutName(w)), el('span', {}, `${relativeDay(key, today)}${w.km ? `, ${dec(w.km)} km` : ''}`)), el('b', {}, `${num(w.min)} min`)))) : none('ejercicios'),
     workouts.length > 0 && !params.more && el('button', { type: 'button', class: 'button', onclick: () => update(params, { more: true }) }, 'Ver los últimos 3 meses'),
     el('button', { type: 'button', class: 'button strong', onclick: () => workoutSheet() }, icon('plus', 20), 'Cargar un ejercicio a mano'),
   ];
@@ -127,7 +127,7 @@ function weight(params) {
       choices(RANGES, range, (span) => update(params, { span }), 'segmented small', 'Período')),
       shown.length > 1 && weightChart(shown, `${from}T00:00`, `${today}T23:59`)),
     composition && el('section', { class: 'card pad' }, el('h2', {}, 'Composición'), el('p', { class: 'sub' }, `Según la balanza, ${relativeDay(composition.at.slice(0, 10), today).toLowerCase()}`),
-      el('div', { class: 'three bare' }, [[`${dec(composition.fat)} %`, 'Grasa'], [`${dec(composition.lean)} kg`, 'Masa magra'], [`${dec(composition.bone)} kg`, 'Hueso']].map(([v, l]) => el('div', {}, el('strong', {}, v), el('span', {}, l))))),
+      el('div', { class: 'three bare' }, [[`${dec(composition.fat)} %`, 'Grasa'], composition.lean != null && [`${dec(composition.lean)} kg`, 'Masa magra'], composition.bone != null && [`${dec(composition.bone)} kg`, 'Hueso']].filter(Boolean).map(([v, l]) => el('div', {}, el('strong', {}, v), el('span', {}, l))))),
     add,
     el('h2', {}, 'Todas las veces'),
     el('div', { class: 'card list' }, list.map((w, i) => {

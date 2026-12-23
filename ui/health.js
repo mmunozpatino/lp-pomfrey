@@ -23,7 +23,10 @@ export const WORKOUT_TYPES = {
   fuerza: { name: 'Fuerza', verb: 'Hiciste fuerza', distance: false, met: 5 },
   movilidad: { name: 'Movilidad', verb: 'Hiciste movilidad', distance: false, met: 2.5 },
   natacion: { name: 'Natación', verb: 'Nadaste', distance: true, met: 7 },
+  otro: { name: 'Otro ejercicio', verb: 'Hiciste ejercicio', distance: true, met: 5 },
 };
+/** "Carrera", o el nombre propio si vino con uno ("Tenis", "Senderismo"). */
+export const workoutName = (workout) => workout.name ?? WORKOUT_TYPES[workout.type].name;
 
 // ---------- Fechas ----------
 
@@ -233,3 +236,11 @@ export function mealKindAt(minutes) {
 }
 /** kcal gastadas en un ejercicio cargado a mano (aproximado, por tipo, tiempo y peso). */
 export const workoutKcal = (type, min, kg) => Math.round(WORKOUT_TYPES[type].met * kg * min / 60);
+
+/** Minutos en cada zona de pulsaciones, con la máxima estimada por la edad (220 − edad): 60, 70, 80 y 90%. */
+export function hrZones(hr, min, age) {
+  const top = 220 - age;
+  const zones = [0, 0, 0, 0, 0];
+  hr.forEach((beat) => { zones[[0.6, 0.7, 0.8, 0.9].filter((limit) => beat >= top * limit).length] += min / hr.length; });
+  return zones.map(Math.round);
+}
