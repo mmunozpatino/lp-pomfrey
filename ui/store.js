@@ -26,7 +26,7 @@ export function createStore(storage, clock = () => new Date(), { key: KEY = 'lp-
   } catch {
     // Datos rotos: se empieza de nuevo.
   }
-  // Lo que se leyó de Health Connect (lo guarda aparte health-sync.js).
+  // Lo que se leyó de Health Connect y de Garmin (lo guardan aparte health-sync.js y garmin-sync.js; los junta real.js).
   let real = {};
   let cache = new Map();
   let cacheStamp = '';
@@ -84,14 +84,14 @@ export function createStore(storage, clock = () => new Date(), { key: KEY = 'lp-
       for (const list of LISTS) {
         const changes = state.changes[list];
         merged[list] = [
-          ...day[list].filter((entry) => !(entry.id in changes)),
+          ...day[list].filter((entry) => !(entry.id in changes) && !(entry.twin in changes)),
           ...Object.values(changes).filter((entry) => entry?.at.startsWith(key)),
         ].sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : 0));
       }
       cache.set(key, merged);
       return merged;
     },
-    /** Cambia los datos leídos de Health Connect: { clave: { steps, sleep, workouts, weights } }. */
+    /** Cambia los datos leídos: { clave: { steps, sleep, workouts, weights, body } }. */
     setReal(days) {
       real = days;
       cache = new Map();

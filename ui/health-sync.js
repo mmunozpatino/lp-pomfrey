@@ -3,6 +3,7 @@
 import { store } from './app-store.js';
 import { session } from './auth.js';
 import { daysOf, mergeDays, readPlan } from './health-connect.js';
+import { showReal } from './real.js';
 
 const KEY = session.mode === 'account' ? `lp-pomfrey:health-connect:${session.user.uid}` : null;
 const native = () => Boolean(window.Capacitor?.isNativePlatform?.());
@@ -53,7 +54,7 @@ async function readAll() {
       // Recién al llegar a lo ya leído: si se corta antes, la próxima vez no quedan días en el medio sin leer.
       last: !before || from <= before ? today : before, at: Date.now() };
     save();
-    store.setReal(saved.days);
+    showReal('hc', saved.days);
     changed();
   }
 }
@@ -85,7 +86,7 @@ export async function startHealth() {
   } catch {
     // Datos rotos: se vuelven a leer.
   }
-  if (saved.connected) store.setReal(saved.days);
+  if (saved.connected) showReal('hc', saved.days);
   if (!native()) return;
   if (saved.connected) await syncHealth({ now: true });
   else {
@@ -112,7 +113,7 @@ export function disconnectHealth() {
   saved = fresh();
   problem = '';
   window.localStorage.removeItem(KEY);
-  store.setReal({});
+  showReal('hc', {});
   changed();
 }
 

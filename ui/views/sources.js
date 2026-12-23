@@ -1,6 +1,7 @@
 // De dónde salen los datos: conectar Health Connect y ver qué llega y de qué app.
 import { store } from '../app-store.js';
 import { back, currentView, el, go, icon, openSheet, pageHead, render, sheetOpen, toast } from '../dom.js';
+import { garmin } from '../garmin-sync.js';
 import { appName, connectHealth, disconnectHealth, health, openHealthSettings, syncHealth } from '../health-sync.js';
 import { arrivals } from '../health-connect.js';
 import { joinWords, plural, relativeDay } from '../health.js';
@@ -19,17 +20,21 @@ async function connect() {
 }
 
 /** En Hoy, mientras no esté conectado. */
-export const connectCard = () => health.possible && !health.connected && health.status?.state !== 'unavailable' && el('button', { type: 'button', class: 'card row-card', onclick: () => go('sources') }, icon('move'),
+export const connectCard = () => health.possible && !health.connected && !garmin.connected && health.status?.state !== 'unavailable' && el('button', { type: 'button', class: 'card row-card', onclick: () => go('sources') }, icon('move'),
   el('span', { class: 'grow' }, el('strong', {}, 'Conectar Health Connect'), el('span', {}, 'Para ver tus pasos, sueño, ejercicios y peso')), icon('next', 20));
 
 const pill = (text, cls = '') => el('span', { class: `pill ${cls}` }, text);
 /** El resumen en Ajustes. */
 export function sourcesList() {
-  const state = !health.connected ? 'Sin conectar' : health.reading ? 'Leyendo' : 'Conectado';
-  const inside = [icon('move'), el('span', { class: 'grow' }, el('strong', {}, 'Health Connect'), el('span', {}, 'Pasos, sueño, ejercicios y peso')), pill(state, health.connected ? 'ok' : '')];
+  const row = (source, view, name, title, sub) => {
+    const state = !source.connected ? 'Sin conectar' : source.problem?.code === 'key' ? 'Falta la clave' : source.reading ? 'Leyendo' : 'Conectado';
+    const inside = [icon(name), el('span', { class: 'grow' }, el('strong', {}, title), el('span', {}, sub)), pill(state, source.connected && source.problem?.code !== 'key' ? 'ok' : '')];
+    return store.demo ? el('div', { class: 'list-row' }, inside) : el('button', { type: 'button', class: 'list-row', onclick: () => go(view) }, inside);
+  };
   return el('div', { class: 'card list' },
-    store.demo ? el('div', { class: 'list-row' }, inside) : el('button', { type: 'button', class: 'list-row', onclick: () => go('sources') }, inside),
-    el('div', { class: 'list-row' }, icon('camera'), el('span', { class: 'grow' }, el('strong', {}, 'Fotos de comida'), el('span', {}, 'Reconocer qué hay en el plato')), pill('Sin conectar')));
+    row(health, 'sources', 'move', 'Health Connect', 'Pasos, sueño, ejercicios y peso, de todas tus apps'),
+    row(garmin, 'garmin', 'spark', 'Garmin Connect', 'Directo de Garmin: suma Body Battery, estrés y más'),
+    el('div', { class: 'list-row' }, icon('camera'), el('span', { class: 'grow' }, el('strong', {}, 'Fotos de comida'), el('span', {}, 'Reconocer el plato con una foto. Todavía no está listo: por ahora es una muestra')), pill('Más adelante')));
 }
 
 const KINDS = {
@@ -47,15 +52,19 @@ async function leave() {
   toast('Health Connect desconectado');
 }
 
+/** Cuándo se leyó, de Health Connect o de Garmin. */
+export function readAgo({ reading, at }) {
+  const minutes = at && Math.floor((Date.now() - at) / 60000);
+  return reading ? 'Leyendo tus datos…' : at == null ? 'Todavía no se leyó nada' : minutes < 1 ? 'Leído recién' : minutes < 60 ? `Leído hace ${minutes} min` : `Leído hace ${plural(Math.floor(minutes / 60), 'hora', 'horas')}`;
+}
+
 function connected() {
   const today = store.today();
   const list = arrivals(health.days);
-  const minutes = health.at && Math.floor((Date.now() - health.at) / 60000);
-  const when = health.reading ? 'Leyendo tus datos…' : health.at == null ? 'Todavía no se leyó nada' : minutes < 1 ? 'Leído recién' : minutes < 60 ? `Leído hace ${minutes} min` : `Leído hace ${plural(Math.floor(minutes / 60), 'hora', 'horas')}`;
   const { status } = health;
   const noneGranted = status?.state === 'available' && !status.granted.length;
   return [
-    el('div', { class: 'card row-card' }, icon('check'), el('span', { class: 'grow', role: 'status' }, el('strong', {}, noneGranted ? 'Sin permisos' : 'Conectado'), el('span', {}, when))),
+    el('div', { class: 'card row-card' }, icon('check'), el('span', { class: 'grow', role: 'status' }, el('strong', {}, noneGranted ? 'Sin permisos' : 'Conectado'), el('span', {}, readAgo(health)))),
     health.problem && el('p', { class: 'banner low' }, health.problem),
     (noneGranted || (status && status.granted.length < 12)) && el('div', { class: 'card pad stack' }, el('p', {}, noneGranted ? 'Health Connect ya no deja leer tus datos.' : 'Hay permisos sin dar: puede faltar algo de lo que ves.'), el('button', { type: 'button', class: 'button strong', onclick: connect }, 'Dar permisos')),
     status?.granted.length > 0 && !status.history && el('p', { class: 'hint' }, 'Sin el permiso de datos anteriores, Health Connect solo da lo de los últimos 30 días antes de conectar.'),
