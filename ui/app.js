@@ -24,6 +24,10 @@ for (const [tab, name, text] of [['today', 'today', 'Hoy'], ['food', 'camera', '
   label.append(icon(name, 24));
   $(`#nav [data-tab="${tab}"]`).append(label, text);
 }
+/** Sin registrar comidas, la barra queda con tres pestañas. */
+const drawTabs = () => { $('#nav [data-tab="food"]').hidden = !store.tracksFood; };
+drawTabs();
+store.subscribe(drawTabs);
 
 const inside = session.mode !== 'login';
 if (inside) startViews({ today, arrange, day, food, meal, workout, history, month, goals, advice, settings, sources, garmin: garminView });

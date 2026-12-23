@@ -6,6 +6,7 @@ import { health } from '../health-sync.js';
 import { garmin } from '../garmin-sync.js';
 import { BODY } from './home-items.js';
 import { homeItems } from './home.js';
+import { workoutSheet } from './workout.js';
 import { back, el, empty, go, icon, pageHead, roundButton } from '../dom.js';
 import { STAGES, sleepChart, stageTotals } from '../charts.js';
 import { WORKOUT_TYPES, addDays, dayName, dec, hasData, hm, mealKcal, metCount, num, pace, relativeDay, timeOf, timeline, weightChange, workoutName } from '../health.js';
@@ -65,15 +66,16 @@ export const today = {
     const met = metCount(status);
     const last = store.lastWorkout();
     const anything = hasData(day) || last;
+    const first = store.tracksFood ? 'una comida' : 'un ejercicio';
     return el('div', { class: 'stack' },
       el('header', { class: 'home-head' },
-        el('div', {}, el('h1', {}, dayName(key)), el('p', {}, store.demo && [el('i', { class: 'dot' }), 'Datos de prueba, '], el('b', {}, `${met} de 4 objetivos`))),
+        el('div', {}, el('h1', {}, dayName(key)), el('p', {}, store.demo && [el('i', { class: 'dot' }), 'Datos de prueba, '], el('b', {}, `${met} de ${store.goalCount} objetivos`))),
         roundButton('gear', 'Ajustes', () => go('settings'))),
-      met === 4 && el('div', { class: 'card discharge' }, icon('spark', 26), el('div', {}, el('strong', {}, 'Alta médica'), el('p', {}, 'Hoy cumpliste los cuatro objetivos.'))),
+      met === store.goalCount && el('div', { class: 'card discharge' }, icon('spark', 26), el('div', {}, el('strong', {}, 'Alta médica'), el('p', {}, 'Hoy cumpliste todos los objetivos.'))),
       !store.hasProfile && el('button', { type: 'button', class: 'card row-card', onclick: profileSheet }, icon('target'), el('span', { class: 'grow' }, el('strong', {}, 'Contame de vos'), el('span', {}, 'Edad, altura y cuánto te movés, para recomendarte objetivos')), icon('next', 20)),
       connectCard(),
-      !anything && empty('Todavía no hay nada por acá', health.connected || garmin.connected ? 'Cuando lleguen datos del reloj y la balanza, los vas a ver en esta pantalla. Mientras tanto, podés cargar una comida.' : 'Podés empezar cargando una comida.',
-        el('button', { type: 'button', class: 'button primary', onclick: () => go('food') }, 'Cargar una comida')),
+      !anything && empty('Todavía no hay nada por acá', health.connected || garmin.connected ? `Cuando lleguen datos del reloj y la balanza, los vas a ver en esta pantalla. Mientras tanto, podés cargar ${first}.` : `Podés empezar cargando ${first}.`,
+        el('button', { type: 'button', class: 'button primary', onclick: () => (store.tracksFood ? go('food') : workoutSheet()) }, `Cargar ${first}`)),
       anything && homeItems(key));
   },
 };
@@ -87,7 +89,7 @@ export const day = {
     const today = store.today();
     const move = (n) => () => go('day', { key: addDays(key, n) });
     return el('div', { class: 'stack' },
-      pageHead(relativeDay(key, today), `${key === today || relativeDay(key, today) === 'Ayer' ? `${dayName(key, today)}, ` : ''}${metCount(status)} de 4`,
+      pageHead(relativeDay(key, today), `${key === today || relativeDay(key, today) === 'Ayer' ? `${dayName(key, today)}, ` : ''}${metCount(status)} de ${store.goalCount}`,
         roundButton('back', 'Día anterior', move(-1), key <= store.firstDay() ? 'invisible' : 'small'), roundButton('next', 'Día siguiente', move(1), key >= today ? 'invisible' : 'small')),
       hasData(data) || data.weights.length ? [
         data.sleep && sleepCard(data.sleep, status[1], { title: 'Sueño', onclick: () => go('history', { tab: 'sueno', night: key }) }),

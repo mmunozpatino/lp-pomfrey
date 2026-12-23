@@ -53,4 +53,17 @@ export function moveItem(items, id, to) {
 export const resizeItem = (items, id, size) => items.map((item) => (item.id === id ? { id, size } : item));
 export const hideItem = (items, id) => items.filter((item) => item.id !== id);
 export const addItem = (items, id, size = 'square') => [...hideItem(items, id), { id, size }];
-export const hiddenItems = (items) => Object.keys(HOME_ITEMS).filter((id) => !items.some((item) => item.id === id));
+export const hiddenItems = (items, food = true) => Object.keys(HOME_ITEMS).filter((id) => (food || id !== FOOD) && !items.some((item) => item.id === id));
+
+/** Lo de comida, que no se ve si no se registran comidas. */
+const FOOD = 'calorias';
+export const withoutFood = (items) => hideItem(items, FOOD);
+/** Lo que se ordenó sin ver las calorías, con ellas de vuelta en su lugar: después del mismo dato que antes. */
+export function restoreFood(before, items) {
+  const at = before.findIndex((item) => item.id === FOOD);
+  if (at < 0) return items;
+  const previous = before.slice(0, at).findLast((item) => items.some((entry) => entry.id === item.id));
+  const next = [...items];
+  next.splice(previous ? items.findIndex((item) => item.id === previous.id) + 1 : 0, 0, before[at]);
+  return next;
+}

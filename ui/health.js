@@ -11,6 +11,9 @@ export const GOAL_INFO = {
   kcal: { name: 'Calorías', unit: 'kcal por día', step: 50, min: 1200, max: 5000 },
 };
 
+/** Los objetivos que se siguen: sin registrar comidas, el de calorías no está. */
+export const goalsFor = (food = true) => (food ? GOALS : GOALS.filter((goal) => goal !== 'kcal'));
+
 export const DEFAULT_GOALS = { steps: 10000, sleep: 450, move: 30, kcal: 1900 };
 export const DEFAULT_PROFILE = { age: 35, height: 165, sex: 'f', activity: 'moderada' };
 
@@ -109,11 +112,11 @@ export const hasData = (day) => day.steps != null || Boolean(day.sleep) || day.w
  * Cómo va cada objetivo un día. `phase`: 'past' (terminó), 'open' (hoy) o 'closing' (hoy, de noche).
  * state: 'ok' (cumplido), 'open' (todavía se puede), 'miss' (no se cumplió) o 'none' (sin datos).
  * Las calorías son un tope: mientras el día sigue no se dan por cumplidas, y sin al menos dos comidas anotadas no
- * cuentan (un día sin anotar no es un día cumplido).
+ * cuentan (un día sin anotar no es un día cumplido). `food`: si se registran comidas.
  */
-export function goalStatus(day, goals, phase = 'past') {
+export function goalStatus(day, goals, phase = 'past', food = true) {
   const today = phase !== 'past';
-  return GOALS.map((goal) => {
+  return goalsFor(food).map((goal) => {
     const value = goalValue(goal, day);
     const target = goals[goal];
     const result = (state, text) => ({ goal, value, target, state, text });
@@ -136,6 +139,8 @@ export function goalStatus(day, goals, phase = 'past') {
   });
 }
 export const metCount = (status) => status.filter((s) => s.state === 'ok').length;
+/** El color de un día, de 0 a 4: cumplir todos es siempre el 4, sean cuatro objetivos o tres. */
+export const metLevel = (met, count = GOALS.length) => Math.round((met / count) * 4);
 
 /** El registro de cambios de los objetivos: cada día se mide con los que tenía ese día. */
 export function goalsAt(log, key) {

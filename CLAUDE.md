@@ -77,12 +77,16 @@ todavía falta, rojo = no se llegó. Letra Onest (`ui/fonts/`, licencia OFL). Si
   fábrica (así, al ponerle objetivo a la fuerza, aparece sola). Un dato nuevo de una versión futura cae en "Para agregar".
 - `ui/views/home-items.js`: cada dato en cada tamaño, para Hoy y para la edición. Lo que solo da el reloj no se muestra en Hoy si no llegó nada
   en 7 días. `ui/views/home.js`: Hoy y la edición (botón al final o mantener apretada una tarjeta; tocar, arrastrar desde los puntitos).
-- "Atrás" sale sin guardar, con un aviso que permite guardar. "N de 4 objetivos" cuenta todos, aunque estén ocultos.
+- "Atrás" sale sin guardar, con un aviso que permite guardar. "N de 4 objetivos" cuenta todos, aunque estén ocultos. Sin registrar comidas, las calorías no están
+  en Hoy ni en "Para agregar", pero conservan su lugar (`restoreFood`).
 
 ## Reglas
 - Los objetivos se guardan con fecha: cambiarlos vale desde hoy y no cambia los días anteriores.
 - Las calorías se dan por cumplidas recién al cerrar el día. Los pasos, el sueño y el ejercicio, apenas se llega.
 - Historial > Todo es una sola línea de tiempo con comidas, ejercicios, sueño y peso (pedido de la usuaria).
+- **Registrar comidas se puede apagar** (Ajustes, `store.tracksFood`): no se ve nada de comida ni de calorías comidas y los objetivos son 3
+  (`store.goalCount`, nunca un 4 fijo). Las calorías gastadas en un ejercicio se siguen viendo. Apagarlo no borra nada: `store.day` deja de dar
+  las comidas y al activarlo vuelven. Una pantalla o un texto nuevo sobre comida tiene que mirar `tracksFood` (las pantallas, con `when`).
 - Reconocer fotos y leer códigos está simulado y la pantalla lo dice. Las fotos quedan en el dispositivo, achicadas.
 - Las recomendaciones citan su fuente y son guías generales; la app no diagnostica.
 

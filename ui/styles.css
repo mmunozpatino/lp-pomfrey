@@ -40,7 +40,7 @@ strong, b { font-weight: 700; }
 .stack > h2 { margin: 8px 2px -4px; }
 .stack-tight { display: flex; flex-direction: column; gap: 8px; }
 .two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-#nav { position: fixed; inset: auto 0 0; z-index: 5; display: grid; grid-template-columns: repeat(4, 1fr); max-width: 520px; margin: 0 auto; padding: 8px 12px calc(var(--bottom) + 10px); background: var(--card); border-top: 1px solid var(--soft); }
+#nav { position: fixed; inset: auto 0 0; z-index: 5; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); max-width: 520px; margin: 0 auto; padding: 8px 12px calc(var(--bottom) + 10px); background: var(--card); border-top: 1px solid var(--soft); }
 #nav button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-height: 58px; border-radius: 14px; font-size: 12.5px; font-weight: 600; color: var(--muted); }
 #nav [aria-current] { color: var(--accent-text); font-weight: 700; }
 #nav [data-tab="food"] { color: var(--text); }
@@ -68,6 +68,8 @@ button.card:active, .list-row:active, .event:active { background: var(--card2); 
 .row-card { display: flex; align-items: center; gap: 14px; padding: 14px 16px; min-height: 60px; }
 .row-card > .icon:first-child { color: var(--accent-text); }
 .row-card strong, .row-card .grow > span { display: block; } .row-card .grow > span { font-size: 14px; color: var(--muted); }
+.switch { flex: none; position: relative; width: 50px; height: 30px; border-radius: 15px; background: var(--soft); } .switch::after { content: ''; position: absolute; top: 4px; left: 4px; width: 22px; height: 22px; border-radius: 50%; background: var(--muted); }
+[aria-checked="true"] > .switch { background: var(--accent); } [aria-checked="true"] > .switch::after { left: 24px; background: #fff; }
 .big { display: block; font-size: 38px; line-height: 1.12; font-weight: 750; letter-spacing: -.025em; }
 .pill { flex: none; display: inline-flex; align-items: center; gap: 5px; padding: 6px 12px; border-radius: 99px; background: var(--card2); color: var(--muted); font-size: 13px; font-weight: 700; }
 .pill.ok { background: var(--ok-soft); color: var(--ok); } .pill.out { background: var(--out-soft); color: var(--out); }
@@ -243,7 +245,7 @@ input:not([type="file"]), textarea { width: 100%; min-height: 50px; padding: 11p
 
 .review-photo.no-photo { height: calc(var(--top) + 72px); background: none; border-radius: 0; } .no-photo .round.glass { background: var(--card); }
 .card.stack { display: flex; }
-.card.stack .button:not(.primary) { background: var(--soft); }
+.card.stack .button:not(.primary, .light) { background: var(--soft); }
 /* Al bajar, el contenido no se mezcla con la hora y la batería del celular. */
 body:not(.no-nav)::before { content: ''; position: fixed; z-index: 4; inset: 0 0 auto; height: var(--top); background: var(--bg); }
 

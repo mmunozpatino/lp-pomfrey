@@ -1,7 +1,7 @@
 // La parte de Hoy que arma cada persona, y su modo de edición: ordenar, elegir tamaños, ocultar y agregar.
 import { store } from '../app-store.js';
 import { back, currentView, el, go, icon, toast } from '../dom.js';
-import { HOME_ITEMS, SIZES, addItem, hiddenItems, hideItem, homeBlocks, moveItem, originalHome, resizeItem, sameHome } from '../home.js';
+import { HOME_ITEMS, SIZES, addItem, hiddenItems, hideItem, homeBlocks, moveItem, resizeItem, sameHome } from '../home.js';
 import { drawItem, homeItem } from './home-items.js';
 
 /** Los renglones. draw(item, shape) dibuja cada dato. */
@@ -157,8 +157,8 @@ function paint() {
       // Con teclado o lector de pantalla se mueve desde el panel.
       el('span', { class: 'grip', 'aria-hidden': 'true', onpointerdown: (event) => drag(id, event) }, icon('grip', 22)));
   };
-  const hidden = hiddenItems(items);
-  const original = originalHome(store.goals().strength);
+  const hidden = hiddenItems(items, store.tracksFood);
+  const original = store.factoryHome();
   const parts = [
     el('header', { class: 'edit-head' }, el('button', { type: 'button', class: 'edit-cancel', onclick: () => leave(false) }, 'Cancelar'), el('h1', {}, 'Editar Hoy'), el('button', { type: 'button', class: 'button primary small', 'data-focus': 'done', onclick: () => leave(true) }, 'Listo')),
     items.length ? grid(items, draw, 'editing') : el('p', { class: 'hint home-none' }, 'Hoy está vacío. Agregá lo que quieras ver.'),

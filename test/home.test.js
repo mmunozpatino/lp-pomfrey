@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { HOME_ITEMS, addItem, cleanHome, hiddenItems, hideItem, homeBlocks, moveItem, originalHome, resizeItem, sameHome } from '../ui/home.js';
+import { HOME_ITEMS, addItem, cleanHome, hiddenItems, hideItem, homeBlocks, moveItem, originalHome, resizeItem, restoreFood, sameHome, withoutFood } from '../ui/home.js';
 import { createStore } from '../ui/store.js';
 
 const ids = (items) => items.map((item) => item.id).join(' ');
@@ -70,4 +70,37 @@ test('los datos de prueba traen lo del cuerpo, y el agua crece durante el día',
   assert.ok(day(9).water < day(22).water);
   assert.ok(day(22).battery > 0 && day(22).battery <= 100);
   assert.equal(createStore(memory(), clock, { demo: false }).day('2026-12-23').body ?? null, null);
+});
+
+test('sin registrar comidas, las calorías no están en Hoy ni para agregar, y no pierden su lugar', () => {
+  const store = createStore(memory(), clock);
+  store.setHome(of('pasos:q calorias:b peso:s agua:s'));
+  store.setTracksFood(false);
+  assert.equal(ids(store.home()), 'pasos peso agua');
+  assert.ok(!hiddenItems(store.home(), store.tracksFood).includes('calorias'));
+  store.setHome(of('peso:s pasos:b agua:s'));
+  store.setTracksFood(true);
+  assert.equal(ids(store.home()), 'peso pasos calorias agua');
+  assert.equal(store.home()[2].size, 'big');
+  // Si ya las había ocultado, siguen ocultas.
+  store.setHome(of('pasos:q'));
+  store.setTracksFood(false);
+  store.setHome(of('pasos:s agua:s'));
+  store.setTracksFood(true);
+  assert.equal(ids(store.home()), 'pasos agua');
+});
+
+test('volver al original sin registrar comidas también es el de fábrica al activarlas', () => {
+  const store = createStore(memory(), clock);
+  store.setHome(of('pasos:q'));
+  store.setTracksFood(false);
+  store.setHome(store.factoryHome());
+  assert.equal(store.state.home, null);
+  store.setTracksFood(true);
+  assert.ok(sameHome(store.home(), originalHome(null)));
+});
+
+test('las calorías vuelven al principio si ya no está nada de lo que tenían antes', () => {
+  assert.equal(ids(restoreFood(of('pasos:q calorias:q'), of('agua:s'))), 'calorias agua');
+  assert.equal(ids(withoutFood(of('calorias:q agua:s'))), 'agua');
 });

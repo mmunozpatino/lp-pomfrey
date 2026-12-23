@@ -87,3 +87,54 @@ test('sin lugar para guardar avisa y no se queda con el cambio', () => {
 test('datos rotos no impiden abrir', () => {
   assert.equal(createStore({ getItem: () => '{roto', setItem() {} }, at(10)).goals().steps, 10000);
 });
+
+test('registrar comidas viene activado, también con datos guardados de antes', () => {
+  assert.equal(createStore(memory(), at(22)).tracksFood, true);
+  const storage = memory();
+  storage.setItem('lp-pomfrey:datos-v1', JSON.stringify({ goalLog: [{ from: '2000-01-01', ...DEFAULT_GOALS }], changes: {} }));
+  const old = createStore(storage, at(22));
+  assert.equal(old.tracksFood, true);
+  assert.equal(old.goalCount, 4);
+  assert.equal(old.status(old.today()).length, 4);
+});
+
+test('sin registrar comidas no hay comidas ni calorías en ningún día, y al activarlo vuelven', () => {
+  const storage = memory();
+  const store = createStore(storage, at(22));
+  const today = store.today();
+  const days = [today, addDays(today, -1), addDays(today, -200)];
+  const { id } = store.put('meals', { at: `${today}T21:40`, kind: 'Cena', title: 'Banana', items: [{ g: 100, k: 89 }] }) && store.day(today).meals.at(-1);
+  const before = days.map((key) => store.day(key));
+  const demo = before[1].meals[0];
+
+  store.setTracksFood(false);
+  for (const [i, key] of days.entries()) {
+    assert.deepEqual(store.day(key), { ...before[i], meals: [] }, 'lo demás queda igual');
+    assert.deepEqual(store.status(key).map((s) => s.goal), ['steps', 'sleep', 'move']);
+  }
+  assert.equal(store.goalCount, 3);
+  assert.equal(createStore(storage, at(22)).tracksFood, false, 'queda guardado');
+  // Lo guardado se sigue pudiendo encontrar y cambiar, aunque no se vea.
+  assert.equal(store.find('meals', id).title, 'Banana');
+  assert.equal(store.find('meals', demo.id).title, demo.title);
+  store.put('meals', { ...demo, title: 'Otro nombre' });
+  assert.deepEqual(store.day(days[1]).meals, []);
+
+  store.setTracksFood(true);
+  assert.deepEqual(store.day(today), before[0]);
+  assert.equal(store.day(days[1]).meals.length, before[1].meals.length);
+  assert.equal(store.find('meals', demo.id).title, 'Otro nombre');
+  assert.equal(store.status(today).length, 4);
+});
+
+test('sin comidas, un día completo son tres objetivos; volver a empezar las activa y se deshace', () => {
+  const store = createStore(memory(), at(10));
+  store.setTracksFood(false);
+  store.setScene('redondo');
+  assert.equal(metCount(store.status(store.today())), 3);
+  assert.equal(store.goalCount, 3);
+  const undo = store.reset();
+  assert.equal(store.tracksFood, true);
+  undo();
+  assert.equal(store.tracksFood, false);
+});

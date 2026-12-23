@@ -93,3 +93,12 @@ test('cambios de peso', () => {
   assert.equal(h.weightChange(w('2026-12-23T07:05', 64.2), null, '2026-12-23'), 'Primera vez');
   assert.equal(h.trend(64.6, 64.2), 'Bajó 0,4 kg');
 });
+
+test('sin registrar comidas son tres objetivos y cumplirlos todos tiene el color más fuerte', () => {
+  const full = day({ steps: 12000, sleep: { minutes: 460 }, workouts: [{ min: 40 }] });
+  const s = h.goalStatus(full, h.DEFAULT_GOALS, 'past', false);
+  assert.deepEqual(s.map((x) => x.goal), ['steps', 'sleep', 'move']);
+  assert.equal(h.metCount(s), 3);
+  assert.deepEqual([0, 1, 2, 3].map((n) => h.metLevel(n, 3)), [0, 1, 3, 4]);
+  assert.deepEqual([0, 1, 2, 3, 4].map((n) => h.metLevel(n)), [0, 1, 2, 3, 4]);
+});
