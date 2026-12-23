@@ -49,6 +49,18 @@ final class AppUpdater {
         }
     }
 
+    /** Un error con un texto nuestro, para mostrar tal cual. Los de la red vienen en inglés y no se muestran. */
+    static final class UpdateException extends IOException {
+        UpdateException(String message) {
+            super(message);
+        }
+    }
+
+    /** Qué decir de un error: el texto propio o, si es de la red o inesperado, `fallback`. */
+    static String messageOf(Exception error, String fallback) {
+        return error instanceof UpdateException ? error.getMessage() : fallback;
+    }
+
     interface Progress {
         void update(long received, long total);
     }
@@ -94,7 +106,7 @@ final class AppUpdater {
         int code = connection.getResponseCode();
         Matcher tag = TAG.matcher(String.valueOf(connection.getHeaderField("Location")));
         connection.disconnect();
-        if (code < 300 || code > 308 || !tag.matches()) throw new IOException("GitHub no informó la última versión.");
+        if (code < 300 || code > 308 || !tag.matches()) throw new UpdateException("GitHub no informó la última versión.");
         return tag.group(1);
     }
 
@@ -133,20 +145,20 @@ final class AppUpdater {
      * Null si esa versión no lo trae. La dirección del APK la arma esta clase, no el archivo.
      */
     static Release fromManifest(String tag) throws Exception {
-        if (!VERSION_TAG.matcher(String.valueOf(tag)).matches()) throw new IOException("Versión inválida.");
+        if (!VERSION_TAG.matcher(String.valueOf(tag)).matches()) throw new UpdateException("Versión inválida.");
         HttpURLConnection connection = open(DOWNLOAD_PREFIX + tag + "/version.json");
         int code = connection.getResponseCode();
         if (code == 404) return null;
-        if (code != 200) throw new IOException("GitHub respondió " + code + " al buscar la versión nueva.");
+        if (code != 200) throw new UpdateException("GitHub respondió " + code + " al buscar la versión nueva.");
         JSONObject manifest = new JSONObject(readAll(connection.getInputStream(), MAX_MANIFEST_BYTES));
         String version = manifest.optString("version", "");
-        if (!version.equals(tag.substring(1))) throw new IOException("La versión publicada no coincide.");
+        if (!version.equals(tag.substring(1))) throw new UpdateException("La versión publicada no coincide.");
         JSONObject apk = manifest.optJSONObject("apk");
-        if (apk == null || !APK_NAME.equals(apk.optString("name"))) throw new IOException("La versión publicada no trae el APK.");
+        if (apk == null || !APK_NAME.equals(apk.optString("name"))) throw new UpdateException("La versión publicada no trae el APK.");
         String sha256 = apk.optString("sha256", "");
-        if (!SHA256.matcher(sha256).matches()) throw new IOException("No se informa la huella del APK: no se puede comprobar.");
+        if (!SHA256.matcher(sha256).matches()) throw new UpdateException("No se informa la huella del APK: no se puede comprobar.");
         long size = apk.optLong("size", 0);
-        if (size <= 0 || size > MAX_BYTES) throw new IOException("El tamaño del APK no es el esperado.");
+        if (size <= 0 || size > MAX_BYTES) throw new UpdateException("El tamaño del APK no es el esperado.");
         return new Release(version, DOWNLOAD_PREFIX + tag + "/" + APK_NAME, sha256, size, manifest.optString("notes", ""));
     }
 
@@ -156,8 +168,8 @@ final class AppUpdater {
         connection.setRequestProperty("Accept", "application/vnd.github+json");
         int code = connection.getResponseCode();
         String limited = rateLimitMessage(connection, code);
-        if (limited != null) throw new IOException(limited);
-        if (code != 200) throw new IOException("GitHub respondió " + code + " al buscar la versión nueva.");
+        if (limited != null) throw new UpdateException(limited);
+        if (code != 200) throw new UpdateException("GitHub respondió " + code + " al buscar la versión nueva.");
         JSONObject release = new JSONObject(readAll(connection.getInputStream(), 2 * 1024 * 1024));
         JSONArray assets = release.optJSONArray("assets");
         for (int i = 0; assets != null && i < assets.length(); i++) {
@@ -165,22 +177,22 @@ final class AppUpdater {
             if (!APK_NAME.equals(asset.optString("name"))) continue;
             String url = asset.optString("browser_download_url", "");
             if (!url.startsWith(DOWNLOAD_PREFIX) || !url.endsWith("/" + APK_NAME)) {
-                throw new IOException("La dirección del APK no es la esperada.");
+                throw new UpdateException("La dirección del APK no es la esperada.");
             }
             Matcher digest = DIGEST.matcher(asset.optString("digest", ""));
-            if (!digest.matches()) throw new IOException("GitHub no informa la huella del APK: no se puede comprobar.");
+            if (!digest.matches()) throw new UpdateException("GitHub no informa la huella del APK: no se puede comprobar.");
             long size = asset.optLong("size", 0);
-            if (size <= 0 || size > MAX_BYTES) throw new IOException("El tamaño del APK no es el esperado.");
+            if (size <= 0 || size > MAX_BYTES) throw new UpdateException("El tamaño del APK no es el esperado.");
             return new Release(release.optString("tag_name", "").replaceFirst("^v", ""), url, digest.group(1), size, release.optString("body", ""));
         }
-        throw new IOException("La versión publicada no trae el APK.");
+        throw new UpdateException("La versión publicada no trae el APK.");
     }
 
     /** Baja el APK a `file` y comprueba tamaño y huella. Si algo falla, borra el archivo. */
     static void download(Release release, File file, Progress progress) throws Exception {
         HttpURLConnection connection = open(release.url);
         int code = connection.getResponseCode();
-        if (code != 200) throw new IOException("GitHub respondió " + code + " al bajar el APK.");
+        if (code != 200) throw new UpdateException("GitHub respondió " + code + " al bajar el APK.");
         MessageDigest sha = MessageDigest.getInstance("SHA-256");
         long received = 0;
         try (InputStream in = connection.getInputStream(); OutputStream out = new FileOutputStream(file)) {
@@ -188,7 +200,7 @@ final class AppUpdater {
             int read;
             while ((read = in.read(buffer)) != -1) {
                 received += read;
-                if (received > release.size) throw new IOException("El APK bajado es más grande de lo esperado.");
+                if (received > release.size) throw new UpdateException("El APK bajado es más grande de lo esperado.");
                 sha.update(buffer, 0, read);
                 out.write(buffer, 0, read);
                 progress.update(received, release.size);
@@ -199,11 +211,11 @@ final class AppUpdater {
         }
         if (received != release.size) {
             file.delete();
-            throw new IOException("El APK se bajó incompleto.");
+            throw new UpdateException("El APK se bajó incompleto.");
         }
         if (!hex(sha.digest()).equals(release.sha256)) {
             file.delete();
-            throw new IOException("La huella del APK no coincide: no se instala.");
+            throw new UpdateException("La huella del APK no coincide: no se instala.");
         }
     }
 
@@ -223,7 +235,7 @@ final class AppUpdater {
             byte[] buffer = new byte[16 * 1024];
             int read;
             while ((read = input.read(buffer)) != -1) {
-                if (out.size() + read > max) throw new IOException("La respuesta de GitHub es más grande de lo esperado.");
+                if (out.size() + read > max) throw new UpdateException("La respuesta de GitHub es más grande de lo esperado.");
                 out.write(buffer, 0, read);
             }
             return out.toString(StandardCharsets.UTF_8.name());

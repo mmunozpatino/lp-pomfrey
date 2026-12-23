@@ -62,7 +62,7 @@ export function parseReleaseNotes(text) {
       changes.push({ title: (item ? item[1] : line).trim(), body: '' });
     } else {
       const change = changes.at(-1);
-      change.body += change.body ? (gap ? '\n\n' : ' ') + line : line;
+      change.body += change.body ? (gap ? '\n\n' : /^[-*•]\s/.test(line) ? '\n' : ' ') + line : line;
     }
     gap = false;
   }
