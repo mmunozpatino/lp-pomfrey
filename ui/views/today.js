@@ -1,5 +1,6 @@
 // Hoy, y cualquier otro día: las mismas tarjetas, y en los días anteriores también su línea de tiempo.
 import { store } from '../app-store.js';
+import { profileSheet } from './goals.js';
 import { back, el, empty, go, icon, pageHead, roundButton } from '../dom.js';
 import { STAGES, miniBars, routeMap, sleepChart, sparkline, stageTotals } from '../charts.js';
 import { WORKOUT_TYPES, addDays, dayKcal, dayMove, dayName, dec, hasData, hm, lastDays, mealKcal, metCount, num, pace, plural, relativeDay, timeOf, timeline, trend, weekStart, weightChange } from '../health.js';
@@ -89,9 +90,10 @@ export const today = {
     const anything = hasData(day) || last;
     return el('div', { class: 'stack' },
       el('header', { class: 'home-head' },
-        el('div', {}, el('h1', {}, dayName(key)), el('p', {}, el('i', { class: 'dot' }), 'Datos de prueba, ', el('b', {}, `${met} de 4 objetivos`))),
+        el('div', {}, el('h1', {}, dayName(key)), el('p', {}, store.demo && [el('i', { class: 'dot' }), 'Datos de prueba, '], el('b', {}, `${met} de 4 objetivos`))),
         roundButton('gear', 'Ajustes', () => go('settings'))),
       met === 4 && el('div', { class: 'card discharge' }, icon('spark', 26), el('div', {}, el('strong', {}, 'Alta médica'), el('p', {}, 'Hoy cumpliste los cuatro objetivos.'))),
+      !store.hasProfile && el('button', { type: 'button', class: 'card row-card', onclick: profileSheet }, icon('target'), el('span', { class: 'grow' }, el('strong', {}, 'Contame de vos'), el('span', {}, 'Edad, altura y cuánto te movés, para recomendarte objetivos')), icon('next', 20)),
       !anything && empty('Todavía no hay nada por acá', 'Cuando lleguen datos del reloj y la balanza, los vas a ver en esta pantalla. Mientras tanto, podés cargar una comida.',
         el('button', { type: 'button', class: 'button primary', onclick: () => go('food') }, 'Cargar una comida')),
       last && workoutCard(last, key),

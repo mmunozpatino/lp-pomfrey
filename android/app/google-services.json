@@ -1,0 +1,28 @@
+{
+  "project_info": {
+    "project_number": "1017536626653",
+    "project_id": "lp-pomfrey",
+    "storage_bucket": "lp-pomfrey.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1017536626653:android:c346da6a42f5a84d44c034",
+        "android_client_info": { "package_name": "ar.lp.pomfrey" }
+      },
+      "oauth_client": [
+        {
+          "client_id": "1017536626653-7d4cf6j2ufrb71mg8lmj5sbqpod31rd5.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        { "current_key": "AIzaSyBro3MOk6oHmlrm7JOxFoh1z6eszvRJjYQ" }
+      ],
+      "services": {
+        "appinvite_service": { "other_platform_oauth_client": [] }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

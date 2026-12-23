@@ -1,10 +1,10 @@
 // Lo que se guarda en el dispositivo (localStorage): perfil, objetivos y lo que la persona anota, cambia o borra. Los datos
-// de prueba no se guardan: salen de demo.js, y acá solo van los cambios encima (null = borrado).
+// de prueba no se guardan: salen de demo.js, y acá solo van los cambios encima (null = borrado). Con una cuenta no hay
+// datos de prueba: por ahora, solo lo que carga la persona.
 
 import { DEFAULT_GOALS, DEFAULT_PROFILE, addDays, changeGoals, dayKey, goalStatus, goalsAt, atMinutes } from './health.js';
 import { SCENES, dayUntil, emptyDay, fullDay, historyStart, perfectDay } from './demo.js';
 
-const KEY = 'lp-pomfrey:datos-v1';
 const LISTS = ['meals', 'workouts', 'weights'];
 
 const fresh = () => ({
@@ -15,13 +15,13 @@ const fresh = () => ({
   photoTurn: 0,
 });
 
-export function createStore(storage, clock = () => new Date()) {
+export function createStore(storage, clock = () => new Date(), { key: KEY = 'lp-pomfrey:datos-v1', demo = true } = {}) {
   let state = fresh();
   try {
     const saved = JSON.parse(storage.getItem(KEY));
     if (saved && Array.isArray(saved.goalLog) && saved.goalLog.length) {
       state = { ...state, ...saved, changes: { ...state.changes, ...saved.changes } };
-      if (!SCENES[state.scene]) state.scene = 'ahora';
+      if (!demo || !SCENES[state.scene]) state.scene = 'ahora';
     }
   } catch {
     // Datos rotos: se empieza de nuevo.
@@ -50,6 +50,10 @@ export function createStore(storage, clock = () => new Date()) {
       return () => listeners.delete(listener);
     },
     get state() { return state; },
+    /** Datos inventados, para probar. */
+    demo,
+    /** Si edad, altura y demás son de verdad: en una cuenta nueva todavía no se sabe. */
+    get hasProfile() { return demo || Boolean(state.profileSaved); },
     today: () => dayKey(clock()),
     /** Minutos desde las 0:00, según el momento elegido. */
     minutes() {
@@ -69,7 +73,7 @@ export function createStore(storage, clock = () => new Date()) {
       if (cache.has(key)) return cache.get(key);
       const today = store.today();
       let day;
-      if (state.scene === 'vacio' || key > today || key < store.firstDay()) day = emptyDay();
+      if (!demo || state.scene === 'vacio' || key > today || key < store.firstDay()) day = emptyDay();
       else if (key < today) day = fullDay(key);
       else day = state.scene === 'redondo' ? perfectDay(key, goalsAt(state.goalLog, key)) : dayUntil(key, store.minutes());
       const merged = { ...day };
@@ -133,7 +137,7 @@ export function createStore(storage, clock = () => new Date()) {
       commit({ goalLog: changeGoals(state.goalLog, store.today(), patch) });
       return () => commit({ goalLog: before });
     },
-    setProfile: (patch) => commit({ profile: { ...state.profile, ...patch } }),
+    setProfile: (patch) => commit({ profile: { ...state.profile, ...patch }, profileSaved: true }),
     setScene: (scene) => commit({ scene }),
     nextPhoto() {
       const turn = state.photoTurn;

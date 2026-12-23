@@ -241,3 +241,10 @@ input:not([type="file"]), textarea { width: 100%; min-height: 50px; padding: 11p
 .card.stack .button:not(.primary) { background: var(--soft); }
 /* Al bajar, el contenido no se mezcla con la hora y la batería del celular. */
 body:not(.no-nav)::before { content: ''; position: fixed; z-index: 4; inset: 0 0 auto; height: var(--top); background: var(--bg); }
+
+/* Entrar y la cuenta */
+.view-login { display: flex; flex-direction: column; justify-content: space-between; gap: 32px; min-height: 100dvh; }
+.login-hero { margin: auto 0; text-align: center; } .login-hero svg { display: block; width: 230px; margin: 0 auto 22px; overflow: visible; } .login-hero h1 { font-size: 36px; } .login-hero p { max-width: 300px; margin: 10px auto 0; font-size: 17px; color: var(--muted); }
+.login-line { stroke: var(--accent); stroke-width: 9; stroke-linecap: round; stroke-linejoin: round; } .login-spark { fill: #ffd54f; }
+.login-note { margin-top: 6px; text-align: center; }
+.avatar { flex: none; display: grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; background: var(--accent); color: #fff; font-size: 17px; font-weight: 700; }
