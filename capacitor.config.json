@@ -1,0 +1,10 @@
+{
+  "appId": "ar.lp.pomfrey",
+  "appName": "LP Pomfrey",
+  "webDir": "ui",
+  "plugins": {
+    "SystemBars": {
+      "style": "DARK"
+    }
+  }
+}
