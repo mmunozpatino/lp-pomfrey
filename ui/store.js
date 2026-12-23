@@ -2,7 +2,7 @@
 // de prueba no se guardan: salen de demo.js, y acá solo van los cambios encima (null = borrado). Con una cuenta no hay
 // datos de prueba: lo que se leyó de Health Connect y, encima, lo que carga la persona.
 
-import { DEFAULT_GOALS, DEFAULT_PROFILE, addDays, changeGoals, dayKey, goalStatus, goalsAt, atMinutes } from './health.js';
+import { DEFAULT_GOALS, DEFAULT_PROFILE, addDays, changeGoals, dayKey, goalStatus, goalsAt, goalsFor, atMinutes } from './health.js';
 import { cleanHome, originalHome, sameHome } from './home.js';
 import { SCENES, dayUntil, emptyDay, fullDay, historyStart, perfectDay } from './demo.js';
 
@@ -14,6 +14,8 @@ const fresh = () => ({
   changes: { meals: {}, workouts: {}, weights: {} },
   scene: 'ahora',
   photoTurn: 0,
+  // Si registra comidas. En false no se ve nada de comida, pero lo cargado sigue en `changes`.
+  food: true,
   // Cómo ordenó Hoy: [{ id, size }]. null = como viene de fábrica.
   home: null,
 });
@@ -25,6 +27,7 @@ export function createStore(storage, clock = () => new Date(), { key: KEY = 'lp-
     if (saved && Array.isArray(saved.goalLog) && saved.goalLog.length) {
       state = { ...state, ...saved, changes: { ...state.changes, ...saved.changes } };
       state.home = cleanHome(state.home);
+      state.food = state.food !== false;
       if (!demo || !SCENES[state.scene]) state.scene = 'ahora';
     }
   } catch {
@@ -35,6 +38,33 @@ export function createStore(storage, clock = () => new Date(), { key: KEY = 'lp-
   let cache = new Map();
   let cacheStamp = '';
   const listeners = new Set();
+
+  /** Un día con todo, también las comidas que no se muestran. Cada vez que cambian los datos o la hora se arma de nuevo. */
+  function wholeDay(key) {
+    const stamp = store.now();
+    if (stamp !== cacheStamp) {
+      cache = new Map();
+      cacheStamp = stamp;
+    }
+    if (cache.has(key)) return cache.get(key);
+    const today = store.today();
+    let day;
+    if (key > today || key < store.firstDay()) day = emptyDay();
+    else if (!demo) day = { ...emptyDay(), ...real[key] };
+    else if (state.scene === 'vacio') day = emptyDay();
+    else if (key < today) day = fullDay(key);
+    else day = state.scene === 'redondo' ? perfectDay(key, goalsAt(state.goalLog, key)) : dayUntil(key, store.minutes());
+    const merged = { ...day };
+    for (const list of LISTS) {
+      const changes = state.changes[list];
+      merged[list] = [
+        ...day[list].filter((entry) => !(entry.id in changes) && !(entry.twin in changes)),
+        ...Object.values(changes).filter((entry) => entry?.at.startsWith(key)),
+      ].sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : 0));
+    }
+    cache.set(key, merged);
+    return merged;
+  }
 
   function commit(patch) {
     const before = state;
@@ -71,29 +101,8 @@ export function createStore(storage, clock = () => new Date(), { key: KEY = 'lp-
 
     /** Lo de un día: los datos de prueba con los cambios encima. */
     day(key) {
-      const stamp = store.now();
-      if (stamp !== cacheStamp) {
-        cache = new Map();
-        cacheStamp = stamp;
-      }
-      if (cache.has(key)) return cache.get(key);
-      const today = store.today();
-      let day;
-      if (key > today || key < store.firstDay()) day = emptyDay();
-      else if (!demo) day = { ...emptyDay(), ...real[key] };
-      else if (state.scene === 'vacio') day = emptyDay();
-      else if (key < today) day = fullDay(key);
-      else day = state.scene === 'redondo' ? perfectDay(key, goalsAt(state.goalLog, key)) : dayUntil(key, store.minutes());
-      const merged = { ...day };
-      for (const list of LISTS) {
-        const changes = state.changes[list];
-        merged[list] = [
-          ...day[list].filter((entry) => !(entry.id in changes) && !(entry.twin in changes)),
-          ...Object.values(changes).filter((entry) => entry?.at.startsWith(key)),
-        ].sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : 0));
-      }
-      cache.set(key, merged);
-      return merged;
+      const day = wholeDay(key);
+      return state.food ? day : { ...day, meals: [] };
     },
     /** Cambia los datos leídos: { clave: { steps, sleep, workouts, weights, body } }. */
     setReal(days) {
@@ -106,7 +115,11 @@ export function createStore(storage, clock = () => new Date(), { key: KEY = 'lp-
       return store.minutes() >= 21 * 60 ? 'closing' : 'open';
     },
     goals: (key = store.today()) => goalsAt(state.goalLog, key),
-    status: (key) => goalStatus(store.day(key), store.goals(key), store.phase(key)),
+    status: (key) => goalStatus(store.day(key), store.goals(key), store.phase(key), state.food),
+    /** Si registra comidas: si no, no hay comidas, ni calorías comidas, ni ese objetivo en ningún día. */
+    get tracksFood() { return state.food; },
+    /** Cuántos objetivos hay para cumplir por día: 4, o 3 sin comidas. */
+    get goalCount() { return goalsFor(state.food).length; },
 
     /** Los pesos hasta hoy, del más nuevo al más viejo. */
     weights(days = 366) {
@@ -125,7 +138,7 @@ export function createStore(storage, clock = () => new Date(), { key: KEY = 'lp-
     find(list, id) {
       if (id in state.changes[list]) return state.changes[list][id];
       const key = /^d-(\d{4}-\d{2}-\d{2})/.exec(id)?.[1];
-      return key ? store.day(key)[list].find((entry) => entry.id === id) ?? null : null;
+      return key ? wholeDay(key)[list].find((entry) => entry.id === id) ?? null : null;
     },
 
     /** Agrega o cambia (mismo id) una comida, un ejercicio o un peso. Devuelve cómo deshacerlo. */
@@ -155,6 +168,8 @@ export function createStore(storage, clock = () => new Date(), { key: KEY = 'lp-
     home: () => state.home ?? originalHome(store.goals().strength),
     setHome: (items) => commit({ home: sameHome(items, originalHome(store.goals().strength)) ? null : cleanHome(items) }),
     setProfile: (patch) => commit({ profile: { ...state.profile, ...patch }, profileSaved: true }),
+    /** Registrar comidas o no. No borra nada: al volver a activarlo está todo. */
+    setTracksFood: (on) => commit({ food: Boolean(on) }),
     setScene: (scene) => commit({ scene }),
     nextPhoto() {
       const turn = state.photoTurn;

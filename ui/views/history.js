@@ -3,14 +3,15 @@ import { store } from '../app-store.js';
 import { isRead, sourceName, sourceText } from '../source.js';
 import { choices, el, empty, field, go, icon, openSheet, pageHead, roundButton, stepper, swap, toast } from '../dom.js';
 import { dayBars, monthName, nightsChart, weightChart } from '../charts.js';
-import { addDays, average, dateOf, dayKcal, dayMove, dayName, dec, hasData, hm, lastDays, mealKcal, metCount, num, parseNumber, plural, relativeDay, timeOf, trend, weekStart, weekdayLetter, workoutName } from '../health.js';
+import { addDays, average, dateOf, dayKcal, dayMove, dayName, dec, hasData, hm, lastDays, mealKcal, metCount, metLevel, num, parseNumber, plural, relativeDay, timeOf, trend, weekStart, weekdayLetter, workoutName } from '../health.js';
 import { eventList, goalRows, sleepCard } from './today.js';
 import { workoutSheet } from './workout.js';
 
 const TABS = [['todo', 'Todo'], ['actividad', 'Actividad'], ['comida', 'Comida'], ['sueno', 'Sueño'], ['peso', 'Peso']];
 const update = (params, patch) => swap('history', { ...params, ...patch }, { keepScroll: true });
 const rangePicker = (params) => choices([[7, '7 d'], [30, '30 d']], params.range ?? 7, (range) => update(params, { range }), 'segmented small', 'Período');
-const level = (n) => `level-${n}`;
+const level = (met) => `level-${metLevel(met, store.goalCount)}`;
+const ofGoals = (met) => `${met} de ${store.goalCount} objetivos`;
 const none = (what) => empty(`Todavía no hay ${what}`, 'Cuando haya datos, los vas a ver acá.');
 
 function all(params) {
@@ -25,10 +26,10 @@ function all(params) {
       el('button', { type: 'button', class: 'card-title as-button', onclick: () => go('month') }, el('strong', {}, 'Objetivos cumplidos'), el('span', { class: 'link' }, 'Ver el mes', icon('next', 17))),
       el('div', { class: 'week' }, week.map((key) => {
         const met = metCount(store.status(key));
-        return el('button', { type: 'button', class: `week-day ${key === today ? 'is-today' : ''}`, 'aria-label': `${dayName(key, today)}: ${met} de 4 objetivos`, onclick: () => go('day', { key }) }, el('b', { class: level(met) }, String(met)), el('span', {}, `${weekdayLetter(key)} ${Number(key.slice(8))}`));
+        return el('button', { type: 'button', class: `week-day ${key === today ? 'is-today' : ''}`, 'aria-label': `${dayName(key, today)}: ${ofGoals(met)}`, onclick: () => go('day', { key }) }, el('b', { class: level(met) }, String(met)), el('span', {}, `${weekdayLetter(key)} ${Number(key.slice(8))}`));
       }))),
     shown.length ? shown.map((key) => el('section', {},
-      el('button', { type: 'button', class: 'day-head', onclick: () => go('day', { key }) }, el('h2', {}, key === today ? `Hoy, ${dayName(key).toLowerCase()}` : key === addDays(today, -1) ? `Ayer, ${dayName(key, today).toLowerCase()}` : dayName(key, today)), el('span', {}, `${metCount(store.status(key))} de 4 objetivos`)),
+      el('button', { type: 'button', class: 'day-head', onclick: () => go('day', { key }) }, el('h2', {}, key === today ? `Hoy, ${dayName(key).toLowerCase()}` : key === addDays(today, -1) ? `Ayer, ${dayName(key, today).toLowerCase()}` : dayName(key, today)), el('span', {}, ofGoals(metCount(store.status(key))))),
       eventList(store.day(key), today))) : none('nada'),
     shown.length > 0 && !last && el('button', { type: 'button', class: 'button', onclick: () => update(params, { days: count + 14 }) }, 'Ver más días'),
   ];
@@ -173,11 +174,12 @@ async function weightSheet(existing = null) {
 
 export const history = {
   draw(params) {
-    const tab = params.tab ?? 'todo';
+    const tabs = store.tracksFood ? TABS : TABS.filter(([id]) => id !== 'comida');
+    const tab = tabs.some(([id]) => id === params.tab) ? params.tab : 'todo';
     const body = { todo: all, actividad: activity, comida: meals, sueno: sleep, peso: weight }[tab](params);
     return el('div', { class: 'stack' },
       el('header', { class: 'home-head' }, el('h1', {}, 'Historial'), roundButton('calendar', 'Ver el mes', () => go('month'))),
-      choices(TABS, tab, (next) => swap('history', { tab: next }), 'segmented tabs', 'Qué ver'), body);
+      choices(tabs, tab, (next) => swap('history', { tab: next }), 'segmented tabs', 'Qué ver'), body);
   },
 };
 
@@ -198,7 +200,7 @@ export const month = {
       date.setMonth(date.getMonth() + n);
       swap('month', { month: `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}` }, { keepScroll: true });
     };
-    const reached = days.filter((key) => key < today && key >= store.firstDay() && metCount(store.status(key)) === 4).length;
+    const reached = days.filter((key) => key < today && key >= store.firstDay() && metCount(store.status(key)) === store.goalCount).length;
     const status = store.status(selected);
     return el('div', { class: 'stack' }, pageHead('Tu mes', 'Tocá un día para verlo'),
       el('section', { class: 'card pad' },
@@ -208,10 +210,10 @@ export const month = {
           days.map((key) => {
             const out = key > today || key < store.firstDay();
             const met = out ? 0 : metCount(store.status(key));
-            return el('button', { type: 'button', disabled: out, class: `month-day ${out ? '' : level(met)}`, 'aria-pressed': String(key === selected), 'aria-label': out ? dayName(key) : `${dayName(key)}: ${met} de 4 objetivos`, onclick: () => swap('month', { ...params, month: shown, key }, { keepScroll: true }) }, String(Number(key.slice(8))));
+            return el('button', { type: 'button', disabled: out, class: `month-day ${out ? '' : level(met)}`, 'aria-pressed': String(key === selected), 'aria-label': out ? dayName(key) : `${dayName(key)}: ${ofGoals(met)}`, onclick: () => swap('month', { ...params, month: shown, key }, { keepScroll: true }) }, String(Number(key.slice(8))));
           })),
-        el('div', { class: 'month-key' }, el('span', {}, reached ? `${plural(reached, 'día completo', 'días completos')}` : 'Objetivos cumplidos'), el('span', {}, '0', [0, 1, 2, 3, 4].map((n) => el('i', { class: level(n) })), '4'))),
-      el('div', { class: 'day-head' }, el('h2', {}, selected === today ? `Hoy, ${dayName(selected).toLowerCase()}` : dayName(selected)), el('span', {}, `${metCount(status)} de 4`)),
+        el('div', { class: 'month-key' }, el('span', {}, reached ? `${plural(reached, 'día completo', 'días completos')}` : 'Objetivos cumplidos'), el('span', {}, '0', Array.from({ length: store.goalCount + 1 }, (_, n) => el('i', { class: level(n) })), String(store.goalCount)))),
+      el('div', { class: 'day-head' }, el('h2', {}, selected === today ? `Hoy, ${dayName(selected).toLowerCase()}` : dayName(selected)), el('span', {}, `${metCount(status)} de ${store.goalCount}`)),
       goalRows(status),
       el('button', { type: 'button', class: 'button', onclick: () => go('day', { key: selected }) }, 'Ver el día completo'));
   },

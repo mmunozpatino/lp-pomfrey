@@ -34,7 +34,7 @@ export function sourcesList() {
   return el('div', { class: 'card list' },
     row(health, 'sources', 'move', 'Health Connect', 'Pasos, sueño, ejercicios y peso, de todas tus apps'),
     row(garmin, 'garmin', 'spark', 'Garmin Connect', 'Directo de Garmin: suma Body Battery, estrés y más'),
-    el('div', { class: 'list-row' }, icon('camera'), el('span', { class: 'grow' }, el('strong', {}, 'Fotos de comida'), el('span', {}, 'Reconocer el plato con una foto. Todavía no está listo: por ahora es una muestra')), pill('Más adelante')));
+    store.tracksFood && el('div', { class: 'list-row' }, icon('camera'), el('span', { class: 'grow' }, el('strong', {}, 'Fotos de comida'), el('span', {}, 'Reconocer el plato con una foto. Todavía no está listo: por ahora es una muestra')), pill('Más adelante')));
 }
 
 const KINDS = {

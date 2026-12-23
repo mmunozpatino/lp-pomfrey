@@ -63,6 +63,8 @@ export const roundButton = (name, label, onclick, extra = '') => el('button', { 
 history.scrollRestoration = 'manual';
 const TABS = ['today', 'history', 'goals'];
 let views = {};
+/** Una pantalla con `when` existe solo mientras dé true (las de comida, si se registran comidas). */
+const canShow = (view) => Boolean(views[view]) && (views[view].when?.() ?? true);
 let current = { view: 'today', params: {} };
 let depth = 0;
 let leave = null;
@@ -91,6 +93,7 @@ export function render({ keepScroll = true } = {}) {
 
 const state = () => ({ ...current, depth });
 function show(view, params, scroll = 0) {
+  if (!canShow(view)) [view, params, scroll] = ['today', {}, 0];
   current = { view, params: params ?? {} };
   render({ keepScroll: false });
   window.scrollTo(0, scroll);
@@ -100,6 +103,7 @@ const rememberScroll = () => history.replaceState({ ...history.state, scroll: wi
 /** Abre una pantalla encima de la actual. */
 export async function go(view, params = {}) {
   await closeSheets();
+  if (!canShow(view)) return;
   $('#toast')?.remove();
   rememberScroll();
   depth += 1;
@@ -156,7 +160,7 @@ window.addEventListener('popstate', (event) => {
 export function startViews(map) {
   views = map;
   const saved = history.state;
-  if (saved?.view && views[saved.view] && !saved.sheet && !views[saved.view].full) {
+  if (saved?.view && canShow(saved.view) && !saved.sheet && !views[saved.view].full) {
     depth = saved.depth ?? 0;
     show(saved.view, saved.params, saved.scroll ?? 0);
   } else {

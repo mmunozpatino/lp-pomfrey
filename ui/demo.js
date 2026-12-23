@@ -186,7 +186,7 @@ export const SCENES = {
   manana: { name: 'A la mañana', hint: 'Son las 9:15, recién empieza', minutes: 555 },
   tarde: { name: 'A la tarde', hint: 'Son las 18:00', minutes: 1080 },
   noche: { name: 'A la noche', hint: 'Son las 22:15', minutes: 1335 },
-  redondo: { name: 'Día redondo', hint: 'Los cuatro objetivos cumplidos', minutes: 1335 },
+  redondo: { name: 'Día redondo', hint: 'Todos los objetivos cumplidos', minutes: 1335 },
   vacio: { name: 'Sin datos', hint: 'Como la primera vez que se abre', minutes: null },
 };
 export const HISTORY_DAYS = 365;
