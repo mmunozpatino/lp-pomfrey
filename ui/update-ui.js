@@ -54,7 +54,7 @@ function installer() {
           text.textContent = 'Permití que LP Pomfrey instale apps y después tocá "Actualizar ahora" de nuevo.';
         } else if (progress?.state === 'installing') {
           bar.style.width = '100%';
-          text.textContent = 'Lista y comprobada. Abriendo el instalador de Android…';
+          text.textContent = 'Lista y comprobada. Confirmá en el cartel de Android. Si Play Protect ofrece analizar la app, aceptá y seguí.';
         }
       });
     } catch (error) {
@@ -79,7 +79,7 @@ function showUpdate({ tag, notes }) {
 
 export async function checkUpdates({ manual = false } = {}) {
   if (!native() || !build) {
-    if (manual) say(native() ? 'Esta es una versión de desarrollo: no busca actualizaciones.' : 'Las actualizaciones se buscan en la app instalada.');
+    if (manual) say(native() ? 'Esta es una versión de desarrollo y no se actualiza sola. Instalá encima la publicada, desde LP Store o desde GitHub: tus datos quedan.' : 'Las actualizaciones se buscan en la app instalada.');
     return;
   }
   lastCheck = Date.now();

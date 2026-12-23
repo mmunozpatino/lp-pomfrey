@@ -15,7 +15,6 @@ import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
 
 import java.io.File;
-import java.io.IOException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -38,7 +37,7 @@ public class LpUpdaterPlugin extends Plugin {
                 result.put("tag", AppUpdater.latestTag());
                 call.resolve(result);
             } catch (Exception e) {
-                call.reject(e instanceof IOException && e.getMessage() != null ? e.getMessage() : "No se pudo consultar GitHub. Revisá la conexión.");
+                call.reject(AppUpdater.messageOf(e, "No se pudo consultar GitHub. Revisá la conexión."));
             }
         });
     }
@@ -58,7 +57,7 @@ public class LpUpdaterPlugin extends Plugin {
                 result.put("notes", release == null ? "" : release.notes);
                 call.resolve(result);
             } catch (Exception e) {
-                call.reject(e instanceof IOException && e.getMessage() != null ? e.getMessage() : "No se pudo consultar GitHub. Revisá la conexión.");
+                call.reject(AppUpdater.messageOf(e, "No se pudo consultar GitHub. Revisá la conexión."));
             }
         });
     }
@@ -95,11 +94,11 @@ public class LpUpdaterPlugin extends Plugin {
         updates.execute(() -> {
             try {
                 AppUpdater.Release release = AppUpdater.latest();
-                if (!AppUpdater.isNewer(release.version, current)) throw new IOException("Ya tenés la última versión.");
+                if (!AppUpdater.isNewer(release.version, current)) throw new AppUpdater.UpdateException("Ya tenés la última versión.");
                 File dir = new File(context.getCacheDir(), "actualizacion");
                 File[] old = dir.listFiles();
                 if (old != null) for (File file : old) file.delete();
-                if (!dir.isDirectory() && !dir.mkdirs()) throw new IOException("No se pudo guardar el APK.");
+                if (!dir.isDirectory() && !dir.mkdirs()) throw new AppUpdater.UpdateException("No se pudo guardar el APK.");
                 File apk = new File(dir, "LP-Pomfrey-" + release.version + ".apk");
                 final int[] lastPercent = { -1 };
                 AppUpdater.download(release, apk, (received, total) -> {
@@ -125,8 +124,7 @@ public class LpUpdaterPlugin extends Plugin {
             } catch (Exception e) {
                 android.util.Log.w("LpUpdater", "Actualización", e);
                 call.setKeepAlive(false);
-                String message = e instanceof IOException && e.getMessage() != null ? e.getMessage() : "No se pudo actualizar. Revisá la conexión a internet.";
-                call.reject(message);
+                call.reject(AppUpdater.messageOf(e, "No se pudo actualizar. Revisá la conexión a internet."));
             } finally {
                 updating = false;
             }
