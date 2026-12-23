@@ -13,6 +13,8 @@ import { advice, goals } from './views/goals.js';
 import { settings } from './views/settings.js';
 import { sources } from './views/sources.js';
 import { startHealth, syncHealth } from './health-sync.js';
+import { garminView } from './views/garmin.js';
+import { startGarmin, syncGarmin } from './garmin-sync.js';
 
 startSplash();
 for (const [tab, name, text] of [['today', 'today', 'Hoy'], ['food', 'camera', 'Comí'], ['history', 'history', 'Historial'], ['goals', 'target', 'Objetivos']]) {
@@ -23,7 +25,7 @@ for (const [tab, name, text] of [['today', 'today', 'Hoy'], ['food', 'camera', '
 }
 
 const inside = session.mode !== 'login';
-if (inside) startViews({ today, day, food, meal, workout, history, month, goals, advice, settings, sources });
+if (inside) startViews({ today, day, food, meal, workout, history, month, goals, advice, settings, sources, garmin: garminView });
 else showLogin();
 
 // La cámara no se redibuja: se apagaría. Las demás pantallas, siempre que cambien los datos.
@@ -39,5 +41,6 @@ document.addEventListener('visibilitychange', () => { if (idle()) render(); });
 checkSession().catch((error) => console.error('Sesión', error));
 // Lo guardado se ve enseguida; lo nuevo se lee al abrir y cada vez que se vuelve a la app.
 startHealth().catch((error) => console.error('Health Connect', error));
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') syncHealth(); });
+startGarmin().catch((error) => console.error('Garmin', error));
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { syncHealth(); syncGarmin(); } });
 startUpdates().catch((error) => console.error('Actualizaciones', error));

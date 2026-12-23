@@ -11,7 +11,8 @@
     <uses-permission android:name="android.permission.health.WRITE_WEIGHT" />
     <uses-permission android:name="android.permission.health.WRITE_BODY_FAT" />
     <uses-permission android:name="android.permission.health.WRITE_BONE_MASS" />
-    <application>
+    <!-- Sin https solo acá: para hablar con scripts/garmin-falso.mjs. -->
+    <application android:usesCleartextTraffic="true">
         <receiver android:name=".SeedReceiver" android:exported="true" android:permission="android.permission.DUMP" />
     </application>
 </manifest>

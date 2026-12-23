@@ -1,7 +1,7 @@
 // Un ejercicio: recorrido, ritmo, pulsaciones, kilómetro a kilómetro. Y la hoja para cargar uno a mano.
 import { store } from '../app-store.js';
 import { back, choices, el, empty, field, icon, openSheet, pageHead, render, roundButton, stepper, toast } from '../dom.js';
-import { appName } from '../health-sync.js';
+import { isRead, sourceText } from '../source.js';
 import { heartChart, routeMap } from '../charts.js';
 import { WORKOUT_TYPES, atMinutes, dayMove, dec, minutesOf, hrZones, num, pace, parseNumber, relativeDay, timeOf, workoutKcal, workoutName } from '../health.js';
 
@@ -45,16 +45,16 @@ export const workout = {
     return el('div', { class: 'stack' },
       pageHead(name, `${relativeDay(key, store.today())}, de ${timeOf(w.at)} a ${timeOf(atMinutes(key, minutesOf(w.at) + w.min))}`,
         w.source === 'mano' && roundButton('edit', 'Editar', () => workoutSheet(w)), roundButton('trash', 'Borrar', remove), roundButton('share', 'Compartir', () => share(w, name))),
-      w.route && el('div', { class: 'card map' }, routeMap(w.route, { real: w.source === 'hc' })),
+      w.route && el('div', { class: 'card map' }, routeMap(w.route, { real: isRead(w) })),
       el('div', { class: 'stats' }, stats.map(([value, label]) => el('div', {}, el('strong', {}, value), el('span', {}, label)))),
       total >= goal ? el('p', { class: 'banner ok' }, icon('check', 20), `Objetivo del día cumplido: ${num(total)} de ${num(goal)} min`)
         : el('p', { class: 'banner low' }, icon('target', 20), `${num(total)} de ${num(goal)} min del objetivo del día`),
-      w.hr && el('section', { class: 'card pad' }, el('div', { class: 'card-title' }, el('h2', {}, 'Pulsaciones'), el('span', {}, el('b', {}, num(w.hrAvg)), ' promedio, ', el('b', {}, num(w.hrMax)), ' máxima')), heartChart(w.hr, w.hrAvg, w.hrMax ?? undefined),
+      (w.hr || (w.zones && w.hrAvg)) && el('section', { class: 'card pad' }, el('div', { class: 'card-title' }, el('h2', {}, 'Pulsaciones'), el('span', {}, el('b', {}, num(w.hrAvg)), ' promedio, ', el('b', {}, num(w.hrMax)), ' máxima')), w.hr && heartChart(w.hr, w.hrAvg, w.hrMax ?? undefined),
         zones && el('div', { class: 'zones' }, zones.map((m, i) => m > 0 && el('i', { style: { flexGrow: String(m / zoneTotal), background: ZONES[i][1] } }))),
         zones && el('div', { class: 'legend zone-legend' }, zones.map((m, i) => el('span', {}, el('i', { style: { background: ZONES[i][1] } }), ZONES[i][0], el('b', {}, `${m} min`))))),
       paces.length > 0 && el('section', { class: 'card pad' }, el('h2', {}, 'Kilómetro a kilómetro'), el('div', { class: 'splits' }, w.splits.map(([km, p], i) => el('div', {}, el('span', {}, km === 1 ? String(i + 1) : dec(km)), el('span', { class: 'split-track' }, el('i', { class: p === fast ? 'best' : '', style: { width: `${100 - ((p - fast) / (slow - fast || 1)) * 45}%` } })), el('b', {}, pace(p)))))),
       extra.length > 0 && el('div', { class: `card three ${extra.length < 3 ? 'fewer' : ''}` }, extra.map(([value, label]) => el('div', {}, el('strong', {}, value), el('span', {}, label)))),
-      w.source === 'hc' && el('p', { class: 'hint' }, `De ${appName(w.app)}, por Health Connect.${!w.zones && zones ? ' Las zonas son aproximadas, según tu edad.' : ''}`),
+      isRead(w) && el('p', { class: 'hint' }, `De ${sourceText(w)}${w.both ? ' y directo de Garmin' : ''}.${!w.zones && zones ? ' Las zonas son aproximadas, según tu edad.' : ''}`),
       w.source === 'mano' && el('p', { class: 'hint' }, 'Lo cargaste a mano: las calorías son aproximadas y no hay pulsaciones.'));
   },
 };

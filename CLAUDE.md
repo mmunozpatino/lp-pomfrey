@@ -7,7 +7,7 @@ App Android hecha con Capacitor 8: la pantalla es HTML/JS sin compilar en `ui/`,
 (`ar.lp.pomfrey`). Base copiada de LP Gamp (`C:\Develop\lp-gamp`). Sin web publicada y sin
 servidor: con la cuenta de Google solo se sabe quién entró.
 
-**Estado:** pasos, sueño, ejercicios y peso se leen de Health Connect (2026-12-23). Reconocer fotos y códigos sigue simulado.
+**Estado:** pasos, sueño, ejercicios y peso se leen de Health Connect y, con su propia clave, de Garmin (2026-12-23). Reconocer fotos y códigos sigue simulado.
 El modo de prueba tiene un año de datos inventados. Lo pendiente está en `PENDIENTES.md`.
 
 ## Diseño (aprobado por la usuaria)
@@ -58,6 +58,17 @@ todavía falta, rojo = no se llegó. Letra Onest (`ui/fonts/`, licencia OFL). Si
 - **Probar en el emulador:** con la versión de depuración, dar los permisos `android.permission.health.WRITE_*` de
   `android/app/src/debug/AndroidManifest.xml` con `adb shell pm grant` y correr `adb shell am broadcast -n ar.lp.pomfrey/.SeedReceiver`
   (25 días inventados). La versión publicada no tiene nada de eso.
+
+## Garmin directo (2026-12-23)
+- API Personal de Garmin (docs: https://developer.garmin.com/gc-developer-program/personal/). Cada persona crea su clave en Garmin Connect
+  web y la pega en Ajustes > Garmin Connect (`ui/views/garmin.js`): pedido de la usuaria, para que lo pueda hacer cualquiera. Uso personal, no comercial.
+- `LpGarminPlugin.kt` guarda la clave cifrada (Keystore), aparte por cuenta, pide el token de 24 h y solo consulta una lista fija de datos.
+  La clave no vuelve a la pantalla ni va a localStorage. `loggingBehavior: none` en Capacitor, para que tampoco quede en el registro.
+- `ui/garmin.js` (pura, con tests): respuestas a días, y `joinDays`, que las junta con Health Connect: pasos y números de cada ejercicio, de
+  Garmin; etapas del sueño con su hora, recorrido y pulsaciones, de Health Connect. `ui/garmin-sync.js`: lectura y `lp-pomfrey:garmin:<uid>`.
+- **Cuidado:** el peso llega en gramos aunque la documentación diga kilos; las horas "Local" del sueño son milisegundos que se leen como UTC.
+- Solo Garmin: puntaje del sueño, Body Battery, estrés, pulsaciones en reposo, variabilidad, oxígeno y agua ("Cómo está tu cuerpo" en Hoy).
+- **Probar sin clave:** `node scripts/garmin-falso.mjs` (datos inventados) con la versión de depuración en el emulador; adentro dice cómo.
 
 ## Reglas
 - Los objetivos se guardan con fecha: cambiarlos vale desde hoy y no cambia los días anteriores.

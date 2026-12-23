@@ -2,6 +2,7 @@
   "appId": "ar.lp.pomfrey",
   "appName": "LP Pomfrey",
   "webDir": "ui",
+  "loggingBehavior": "none",
   "plugins": {
     "SystemBars": {
       "style": "DARK"
