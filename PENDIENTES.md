@@ -6,8 +6,9 @@
       masa magra y el hueso.
 - [ ] API de Google Health, solo si Health Connect no alcanza: usa la cuenta de Google con permisos aparte. En modo de prueba de
       Google el permiso vence a los 7 días.
-- [ ] Garmin: ver qué escribe Garmin Connect en Health Connect (pasos, etapas del sueño, ejercicios, recorrido,
-      pulsaciones) y si hace falta algo más.
+- [ ] Garmin directo: confirmar con una clave de verdad que todo llega como se espera (se probó con un servidor de prueba).
+- [ ] Garmin: bajar el archivo original de cada ejercicio (FIT) para tener recorrido, vueltas y pulsaciones sin Health Connect.
+- [ ] Copia de lo cargado a mano (comidas, objetivos, pesos): hoy existe solo en el celular y se pierde al cambiarlo.
 - [ ] Reconocer la comida de una foto de verdad (hoy propone un plato de ejemplo).
 - [ ] Leer códigos de barras de verdad y buscar el producto.
 - [x] Qué manda cuando el mismo dato llega de dos lados (está en CLAUDE.md, sección Health Connect).

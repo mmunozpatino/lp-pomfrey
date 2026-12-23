@@ -3,6 +3,16 @@
 Lo escribe el workflow al publicar cada versión (`scripts/changelog.mjs --md`): no se edita a mano.
 Cada cambio sale del mensaje del commit (o del PR, al mergearlo con squash).
 
+## 0.1.3 (2026-12-23)
+
+- Tus datos de verdad, desde Health Connect (#4)
+
+  Conectá Health Connect desde Hoy o desde Ajustes y vas a ver tus pasos, sueño, ejercicios y peso de verdad: los que anotan el reloj, la balanza y otras apps del celular. La primera vez lee hasta un año para atrás, y después se pone al día cada vez que abrís la app.
+
+  En Ajustes > Health Connect se ve qué llega y de qué app. Si el mismo dato llega de dos apps, se cuenta una sola vez.
+
+  La app solo lee: no cambia ni borra nada en Health Connect, y tus datos no salen del celular.
+
 ## 0.1.2 (2026-12-23)
 
 - Entrar con tu cuenta de Google (#2)

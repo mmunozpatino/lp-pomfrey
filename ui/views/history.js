@@ -1,5 +1,6 @@
 // Historial: todo junto en orden, y una sección para cada cosa. También el calendario del mes.
 import { store } from '../app-store.js';
+import { isRead, sourceName, sourceText } from '../source.js';
 import { choices, el, empty, field, go, icon, openSheet, pageHead, roundButton, stepper, swap, toast } from '../dom.js';
 import { dayBars, monthName, nightsChart, weightChart } from '../charts.js';
 import { addDays, average, dateOf, dayKcal, dayMove, dayName, dec, hasData, hm, lastDays, mealKcal, metCount, num, parseNumber, plural, relativeDay, timeOf, trend, weekStart, weekdayLetter, workoutName } from '../health.js';
@@ -126,14 +127,14 @@ function weight(params) {
     el('section', { class: 'card pad' }, el('div', { class: 'card-title' }, el('div', {}, el('span', { class: 'label' }, `${relativeDay(last.at.slice(0, 10), today)}, ${timeOf(last.at)}`), el('strong', { class: 'big' }, `${dec(last.kg)} kg`), el('p', { class: 'sub' }, change)),
       choices(RANGES, range, (span) => update(params, { span }), 'segmented small', 'Período')),
       shown.length > 1 && weightChart(shown, `${from}T00:00`, `${today}T23:59`)),
-    composition && el('section', { class: 'card pad' }, el('h2', {}, 'Composición'), el('p', { class: 'sub' }, `Según la balanza, ${relativeDay(composition.at.slice(0, 10), today).toLowerCase()}`),
+    composition && el('section', { class: 'card pad' }, el('h2', {}, 'Composición'), el('p', { class: 'sub' }, `${relativeDay(composition.at.slice(0, 10), today)}. Fuente: ${sourceName(composition)}`),
       el('div', { class: 'three bare' }, [[`${dec(composition.fat)} %`, 'Grasa'], composition.lean != null && [`${dec(composition.lean)} kg`, 'Masa magra'], composition.bone != null && [`${dec(composition.bone)} kg`, 'Hueso']].filter(Boolean).map(([v, l]) => el('div', {}, el('strong', {}, v), el('span', {}, l))))),
     add,
     el('h2', {}, 'Todas las veces'),
     el('div', { class: 'card list' }, list.map((w, i) => {
       const previous = weights[i + 1];
       const diff = previous ? Math.round((w.kg - previous.kg) * 10) / 10 : null;
-      return el('button', { type: 'button', class: 'list-row', onclick: () => weightSheet(w) }, el('span', { class: 'grow' }, el('strong', {}, relativeDay(w.at.slice(0, 10), today)), el('span', {}, `${timeOf(w.at)}${w.source === 'mano' ? ', a mano' : ''}`)),
+      return el('button', { type: 'button', class: 'list-row', onclick: () => weightSheet(w) }, el('span', { class: 'grow' }, el('strong', {}, relativeDay(w.at.slice(0, 10), today)), el('span', {}, timeOf(w.at)), el('span', {}, sourceName(w))),
         diff != null && el('span', { class: 'sub' }, diff === 0 ? 'igual' : `${dec(Math.abs(diff))} ${diff < 0 ? 'menos' : 'más'}`), el('b', {}, `${dec(w.kg)} kg`));
     })),
     weights.length > list.length && !params.more && el('button', { type: 'button', class: 'button', onclick: () => update(params, { more: true }) }, 'Ver más'),
@@ -148,14 +149,16 @@ async function weightSheet(existing = null) {
     const date = el('input', { type: 'date', value: existing?.at.slice(0, 10) ?? store.today(), max: store.today(), min: store.firstDay(), required: true });
     const time = el('input', { type: 'time', value: (existing?.at ?? store.now()).slice(11), required: true });
     const error = el('p', { class: 'hint text-out', role: 'alert' });
+    const source = existing && el('p', { class: 'hint' }, `Fuente: ${sourceText(existing)}`);
     return el('form', { class: 'stack', onsubmit: (event) => {
       event.preventDefault();
       const kg = parseNumber(input.value);
       const at = `${date.value}T${time.value}`;
       if (kg == null || kg < 20 || kg > 400) error.textContent = 'Poné el peso en kilos, por ejemplo 64,2.';
       else if (at > store.now()) error.textContent = 'Esa hora todavía no llegó.';
-      else close({ entry: { ...(existing ?? {}), kg: Math.round(kg * 10) / 10, at, source: existing?.source ?? 'mano' } });
-    } }, el('div', { class: 'weight-input' }, stepper('peso', bump, el('span', { class: 'huge-box' }, input, el('span', {}, 'kg')))), el('div', { class: 'two' }, field('Día', date), field('Hora', time)), error,
+      else if (existing && existing.kg === Math.round(kg * 10) / 10 && existing.at === at) close();
+      else close({ entry: { ...(existing ?? {}), kg: Math.round(kg * 10) / 10, at, source: existing?.source ?? 'mano', ...(existing && isRead(existing) ? { edited: true } : {}) } });
+    } }, el('div', { class: 'weight-input' }, stepper('peso', bump, el('span', { class: 'huge-box' }, input, el('span', {}, 'kg')))), el('div', { class: 'two' }, field('Día', date), field('Hora', time)), source, error,
     el('button', { class: 'button primary large' }, existing ? 'Guardar cambios' : 'Guardar peso'),
     existing && el('button', { type: 'button', class: 'button danger', onclick: () => close({ remove: true }) }, 'Borrar este peso'));
   });

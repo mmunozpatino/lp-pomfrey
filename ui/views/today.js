@@ -3,6 +3,8 @@ import { store } from '../app-store.js';
 import { profileSheet } from './goals.js';
 import { connectCard } from './sources.js';
 import { health } from '../health-sync.js';
+import { garmin } from '../garmin-sync.js';
+import { isRead } from '../source.js';
 import { back, el, empty, go, icon, pageHead, roundButton } from '../dom.js';
 import { STAGES, miniBars, routeMap, sleepChart, sparkline, stageTotals } from '../charts.js';
 import { WORKOUT_TYPES, addDays, dayKcal, dayMove, dayName, dec, hasData, hm, lastDays, mealKcal, metCount, num, pace, plural, relativeDay, timeOf, timeline, trend, weekStart, weightChange, workoutName } from '../health.js';
@@ -27,7 +29,7 @@ function workoutCard(found, today) {
     el('button', { type: 'button', class: 'card workout-card', onclick: () => go('workout', { id: workout.id }) },
       el('span', { class: 'badge' }, icon(workout.type, 24)),
       el('span', { class: 'grow' }, el('strong', {}, workoutTitle(workout)), el('span', {}, `${when} ${timeOf(workout.at)}, ${workoutText(workout)}`)),
-      workout.route ? routeMap(workout.route, { small: true, real: workout.source === 'hc' }) : icon('next', 20)),
+      workout.route ? routeMap(workout.route, { small: true, real: isRead(workout) }) : icon('next', 20)),
     more > 0 && el('button', { type: 'button', class: 'link more', onclick: () => go('history', { tab: 'actividad' }) }, `+${more} más`));
 }
 
@@ -35,13 +37,29 @@ export function sleepCard(sleep, status, { title = 'Sueño de anoche', onclick }
   const totals = stageTotals(sleep);
   const inside = [
     el('span', { class: 'sleep-top' },
-      el('span', {}, el('span', { class: 'label' }, title), el('strong', { class: 'big' }, hm(sleep.minutes))),
+      el('span', {}, el('span', { class: 'label' }, title), el('strong', { class: 'big' }, hm(sleep.minutes)), sleep.score && el('span', { class: 'sub' }, `Puntaje de Garmin: ${sleep.score} de 100`)),
       el('span', { class: `pill ${status.state === 'ok' ? 'ok' : 'out'}` }, status.text)),
     sleepChart(sleep),
     el('span', { class: 'chart-ends' }, el('span', {}, timeOf(sleep.start)), el('span', {}, timeOf(sleep.end))),
     el('span', { class: 'legend' }, ['awake', 'rem', 'light', 'deep', 'asleep'].filter((type) => (type === 'asleep' ? totals.asleep : !totals.asleep || totals[type])).map((type) => el('span', {}, el('i', { style: { background: STAGES[type][1] } }), onclick ? STAGES[type][0] : [STAGES[type][0], el('b', {}, hm(totals[type]))]))),
+    sleep.loose && el('span', { class: 'sub' }, 'Cuánto hubo de cada etapa. Garmin no dice a qué hora fue cada una.'),
   ];
   return onclick ? el('button', { type: 'button', class: 'card sleep-card', onclick }, inside) : el('section', { class: 'card sleep-card detailed' }, inside);
+}
+
+const stressWord = (n) => (n <= 25 ? 'muy bajo' : n <= 50 ? 'bajo' : n <= 75 ? 'medio' : 'alto');
+/** Lo que solo da Garmin: Body Battery, estrés, pulsaciones en reposo… */
+function bodyCard(body) {
+  const items = body && [
+    body.battery && [num(body.battery), 'Body Battery', body.charged && body.drained && `+${body.charged} y −${body.drained}`],
+    body.stress && [num(body.stress), 'Estrés', stressWord(body.stress)],
+    body.rest && [num(body.rest), 'Pulsaciones', 'en reposo'],
+    body.hrv && [`${num(body.hrv)} ms`, 'Variabilidad', body.hrvStatus ?? 'del pulso'],
+    body.spo2 && [`${num(body.spo2)} %`, 'Oxígeno', 'en sangre'],
+    body.water && [`${dec(body.water / 1000)} l`, 'Agua', body.waterGoal && `de ${dec(body.waterGoal / 1000)} l`],
+  ].filter(Boolean);
+  if (!items?.length) return null;
+  return el('section', { class: 'card pad' }, el('h2', {}, 'Cómo está tu cuerpo'), el('div', { class: 'body-grid' }, items.map(([value, label, note]) => el('div', {}, el('strong', {}, value), el('b', {}, label), note && el('span', {}, note)))), el('p', { class: 'hint' }, 'De Garmin Connect.'));
 }
 
 const tile = (label, value, status, chart, onclick) => el('button', { type: 'button', class: 'card tile', onclick },
@@ -98,12 +116,13 @@ export const today = {
       met === 4 && el('div', { class: 'card discharge' }, icon('spark', 26), el('div', {}, el('strong', {}, 'Alta médica'), el('p', {}, 'Hoy cumpliste los cuatro objetivos.'))),
       !store.hasProfile && el('button', { type: 'button', class: 'card row-card', onclick: profileSheet }, icon('target'), el('span', { class: 'grow' }, el('strong', {}, 'Contame de vos'), el('span', {}, 'Edad, altura y cuánto te movés, para recomendarte objetivos')), icon('next', 20)),
       connectCard(),
-      !anything && empty('Todavía no hay nada por acá', health.connected ? 'Cuando lleguen datos del reloj y la balanza, los vas a ver en esta pantalla. Mientras tanto, podés cargar una comida.' : 'Podés empezar cargando una comida.',
+      !anything && empty('Todavía no hay nada por acá', health.connected || garmin.connected ? 'Cuando lleguen datos del reloj y la balanza, los vas a ver en esta pantalla. Mientras tanto, podés cargar una comida.' : 'Podés empezar cargando una comida.',
         el('button', { type: 'button', class: 'button primary', onclick: () => go('food') }, 'Cargar una comida')),
       last && workoutCard(last, key),
       day.sleep ? sleepCard(day.sleep, status[1], { onclick: () => go('history', { tab: 'sueno' }) })
         : anything && el('div', { class: 'card row-card' }, icon('sleep'), el('span', { class: 'grow' }, el('strong', {}, 'Sueño de anoche'), el('span', {}, 'Todavía no llegó'))),
       anything && tiles(key, day, status),
+      bodyCard(day.body),
       strengthNote());
   },
 };
@@ -122,6 +141,7 @@ export const day = {
       hasData(data) || data.weights.length ? [
         data.sleep && sleepCard(data.sleep, status[1], { title: 'Sueño', onclick: () => go('history', { tab: 'sueno', night: key }) }),
         goalRows(status),
+        bodyCard(data.body),
         el('h2', {}, 'Cómo fue el día'), eventList(data, today),
       ] : empty('Sin datos este día', 'No hay nada anotado.', el('button', { type: 'button', class: 'button', onclick: () => back() }, 'Volver')));
   },
