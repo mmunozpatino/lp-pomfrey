@@ -4,4 +4,6 @@
     <string name="title_activity_main">LP Pomfrey</string>
     <string name="package_name">ar.lp.pomfrey</string>
     <string name="custom_url_scheme">ar.lp.pomfrey</string>
+    <string name="privacy_title">Tus datos de salud</string>
+    <string name="privacy_text">LP Pomfrey lee de Health Connect tus pasos, sueño, ejercicios y peso para mostrártelos junto con tus objetivos.\n\nSolo lee: nunca escribe ni borra nada en Health Connect.\n\nLo que lee queda guardado en este celular. No se sube a ningún servidor ni se comparte con nadie, y no entra en las copias de seguridad de Android.\n\nPodés sacar los permisos cuando quieras desde Health Connect, y borrar lo guardado desde los Ajustes de LP Pomfrey.</string>
 </resources>
