@@ -4,9 +4,10 @@ La salud de todos los días en un solo lugar: pasos, sueño, ejercicios, comida 
 cumplieron los objetivos. El nombre viene de Madame Pomfrey, la enfermera de Hogwarts.
 
 App Android hecha con Capacitor 8: la pantalla es HTML/JS sin compilar en `ui/`, la parte nativa es `android/`
-(`ar.lp.pomfrey`). Base copiada de LP Gamp (`C:\Develop\lp-gamp`). Sin web publicada, sin cuentas y sin servidor.
+(`ar.lp.pomfrey`). Base copiada de LP Gamp (`C:\Develop\lp-gamp`). Sin web publicada y sin
+servidor: con la cuenta de Google solo se sabe quién entró.
 
-**Estado: todos los datos son de prueba** (decisión de la usuaria: primero ver la funcionalidad y la experiencia,
+**Estado: todavía no hay nada conectado, y los datos de pasos, sueño y demás son de prueba** (decisión de la usuaria: primero ver la funcionalidad y la experiencia,
 después las conexiones). Lo pendiente, incluidas las conexiones, está en `PENDIENTES.md`.
 
 ## Diseño (aprobado por la usuaria)
@@ -25,6 +26,22 @@ todavía falta, rojo = no se llegó. Letra Onest (`ui/fonts/`, licencia OFL). Si
   hojas, avisos con "Deshacer". `ui/charts.js`: gráficos. `ui/views/`: las pantallas. `ui/splash.js`: la apertura.
 - `ui/update-ui.js` y `ui/updates.js`: buscar y bajar versiones.
 - CSP estricta: nada de `style="…"` en el HTML; `el()` pone los estilos desde JS.
+
+- `ui/session.js` (tests) y `ui/auth.js`: la cuenta. `ui/vendor/lib.js`: Firebase y su plugin en un archivo (`npm run vendor`;
+  se commitea, solo se regenera al actualizar esas dependencias).
+
+## Cuenta de Google (2026-12-23)
+- Tres formas de arrancar (`sessionMode`): **cuenta** (sus datos en `lp-pomfrey:cuenta:<uid>`, sin datos inventados), **prueba**
+  (`lp-pomfrey:datos-v1`, los inventados) y **entrar**. Desde Ajustes se pasa de la cuenta a la prueba y se vuelve sin cerrar sesión.
+- Los datos de salud **quedan en el dispositivo**, separados por cuenta: no se suben ni se sincronizan. Cerrar sesión no los borra.
+- La sesión se recuerda en el dispositivo: abre al instante y sin conexión, y después `checkSession` la comprueba con Firebase.
+  Entrar, salir y cambiar de modo recargan la página.
+- Solo se entra desde la app instalada (selector de cuentas de Android). En el navegador, para ver una cuenta: guardar en
+  localStorage `lp-pomfrey:sesion` = `{"uid":"x1","name":"Ana Prueba","email":"ana@ejemplo.test"}`.
+- Proyecto de Firebase `lp-pomfrey` (gratis, sin Analytics), con Authentication > Google y las huellas SHA-1 de la clave de firma y
+  la de depuración. `ui/firebase-config.js` y `android/app/google-services.json` no son secretos y van en el repo.
+- **Health Connect no usa esta cuenta:** lee del celular con un permiso de Android. La cuenta es para la API de Google Health
+  (si hace falta), que pide además su propio permiso, y para lo que necesite un servidor.
 
 ## Reglas
 - Los objetivos se guardan con fecha: cambiarlos vale desde hoy y no cambia los días anteriores.

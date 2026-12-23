@@ -6,7 +6,7 @@ import { ACTIVITY, GOALS, GOAL_INFO, addDays, average, clampGoal, dailyKcal, day
 const currentKg = () => store.weights()[0]?.kg ?? null;
 const maintain = () => {
   const kg = currentKg();
-  return kg ? dailyKcal(store.state.profile, kg) : null;
+  return kg && store.hasProfile ? dailyKcal(store.state.profile, kg) : null;
 };
 const noteOf = (goal, days) => {
   const judged = days.map((key) => store.status(key)[GOALS.indexOf(goal)]).filter((s) => s.state === 'ok' || s.state === 'miss');
@@ -100,7 +100,7 @@ export const advice = {
     const { age, height, activity } = store.state.profile;
     const kg = currentKg();
     return el('div', { class: 'stack' }, pageHead('Recomendado para vos'),
-      el('section', { class: 'card pad profile-card' }, el('div', { class: 'grow' }, el('strong', {}, `${age} años, ${dec(height / 100, 2)} m${kg ? `, ${dec(kg)} kg` : ''}`), el('p', { class: 'sub' }, `Actividad ${ACTIVITY[activity].name.toLowerCase()}. ${kg ? 'El peso es el último que se anotó.' : 'Falta tu peso para calcular las calorías.'}`)), el('button', { type: 'button', class: 'link', onclick: profileSheet }, 'Editar')),
+      el('section', { class: 'card pad profile-card' }, el('div', { class: 'grow' }, el('strong', {}, store.hasProfile ? `${age} años, ${dec(height / 100, 2)} m${kg ? `, ${dec(kg)} kg` : ''}` : 'Faltan tus datos'), el('p', { class: 'sub' }, store.hasProfile ? `Actividad ${ACTIVITY[activity].name.toLowerCase()}. ${kg ? 'El peso es el último que se anotó.' : 'Falta tu peso para calcular las calorías.'}` : 'Con tu edad, tu altura y tu peso puedo calcular las calorías.')), el('button', { type: 'button', class: 'link', onclick: profileSheet }, store.hasProfile ? 'Editar' : 'Completar')),
       advices().map((r) => el('section', { class: 'card pad advice' }, el('div', { class: 'advice-top' }, el('div', { class: 'grow' }, el('h2', { class: 'label' }, r.name), el('strong', {}, r.value)),
         r.on ? el('span', { class: 'pill ok' }, icon('check', 16), 'En uso') : el('button', { type: 'button', class: 'button light', onclick: () => change(r.use, `${r.name}: objetivo actualizado`) }, r.action ?? 'Usar')),
         el('p', {}, r.why), el('p', { class: 'hint' }, r.source))),
@@ -111,8 +111,9 @@ export const advice = {
 export async function profileSheet() {
   const saved = await openSheet('Tus datos', (close) => {
     const profile = { ...store.state.profile };
-    const age = el('input', { type: 'text', inputmode: 'numeric', autocomplete: 'off', value: String(profile.age) });
-    const height = el('input', { type: 'text', inputmode: 'numeric', autocomplete: 'off', value: String(profile.height) });
+    const known = store.hasProfile;
+    const age = el('input', { type: 'text', inputmode: 'numeric', autocomplete: 'off', value: known ? String(profile.age) : '', placeholder: 'Años' });
+    const height = el('input', { type: 'text', inputmode: 'numeric', autocomplete: 'off', value: known ? String(profile.height) : '', placeholder: '165' });
     const sex = el('div');
     const activity = el('div', { class: 'stack-tight' });
     const error = el('p', { class: 'hint text-out', role: 'alert' });

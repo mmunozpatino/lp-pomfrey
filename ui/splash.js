@@ -21,6 +21,9 @@ function run(node) {
 export function startSplash() {
   const node = document.querySelector('#splash');
   // Al recargar la página mientras se programa, sin apertura.
-  if (new URLSearchParams(window.location.search).has('sin-apertura')) node.remove();
+  // Tampoco al entrar o salir de la cuenta, que recarga la página.
+  const skip = window.sessionStorage.getItem('lp-pomfrey:sin-apertura');
+  window.sessionStorage.removeItem('lp-pomfrey:sin-apertura');
+  if (skip || new URLSearchParams(window.location.search).has('sin-apertura')) node.remove();
   else run(node);
 }

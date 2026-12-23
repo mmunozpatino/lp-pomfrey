@@ -9,14 +9,18 @@
   "scripts": {
     "test": "node --test",
     "dev": "node scripts/dev-server.mjs",
+    "vendor": "node scripts/vendor.mjs",
     "apk": "node scripts/build-apk.mjs"
   },
   "engines": {
     "node": ">=22"
   },
   "devDependencies": {
+    "@capacitor-firebase/authentication": "^8.7.0",
     "@capacitor/android": "^8.6.0",
     "@capacitor/cli": "^8.6.0",
-    "@capacitor/core": "^8.6.0"
+    "@capacitor/core": "^8.6.0",
+    "esbuild": "^0.25.12",
+    "firebase": "^12.19.0"
   }
 }

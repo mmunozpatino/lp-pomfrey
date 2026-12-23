@@ -3,8 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <!-- Nada sale de la app: no habla con ningún servidor. Las actualizaciones las busca la parte nativa. -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; style-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <!-- Afuera: solo el login de Google (Firebase). Los datos de salud no salen de la app. Las actualizaciones las busca
+       la parte nativa. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; style-src 'self'; connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com; object-src 'none'; base-uri 'none'; form-action 'none'">
   <meta name="color-scheme" content="dark">
   <meta name="theme-color" content="#08090d">
   <title>LP Pomfrey</title>
@@ -22,6 +23,13 @@
     <strong>LP Pomfrey</strong>
     <span>A ver cómo venís hoy</span>
   </div>
+
+  <template id="login-drawing">
+    <svg viewBox="96 8 250 246" fill="none" aria-hidden="true">
+      <path class="login-line" d="M130,178 C156,210 206,246 206,246 C206,246 300,188 300,124 C300,116 298,109 295,102 M264,72 C259,71 255,70 250,70 C228,70 212,84 206,102 C200,84 184,70 162,70 C136,70 112,90 112,124 C112,144 120,164 132,178 H168 L184,138 L208,212 L226,178 H250"/>
+      <path class="login-spark" d="M300,14 C306,44 310,48 340,54 C310,60 306,64 300,94 C294,64 290,60 260,54 C290,48 294,44 300,14Z"/>
+    </svg>
+  </template>
 
   <main id="view" class="view"></main>
 
