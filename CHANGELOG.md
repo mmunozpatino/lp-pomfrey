@@ -3,6 +3,16 @@
 Lo escribe el workflow al publicar cada versión (`scripts/changelog.mjs --md`): no se edita a mano.
 Cada cambio sale del mensaje del commit (o del PR, al mergearlo con squash).
 
+## 0.1.10 (2026-12-24)
+
+- La pestaña elegida, en violeta
+
+  La pestaña elegida de la barra usa el mismo violeta que el botón de comida.
+
+- Nueva barra de navegación
+
+  Ahora flota y tiene un botón aparte para cargar comidas.
+
 ## 0.1.8 (2026-12-24)
 
 - Calorías de las comidas con fuente oficial
