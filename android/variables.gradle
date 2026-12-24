@@ -15,6 +15,8 @@ ext {
     androidxEspressoCoreVersion = '3.7.0'
     cordovaAndroidVersion = '14.0.1'
     healthConnectVersion = '1.1.0'
+    // Leer códigos de barras, con el modelo adentro de la app: anda sin conexión.
+    barcodeScanningVersion = '17.3.0'
     // Login con Google de @capacitor-firebase/authentication.
     rgcfaIncludeGoogle = true
 }

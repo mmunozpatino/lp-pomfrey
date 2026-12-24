@@ -3,6 +3,14 @@
 Lo escribe el workflow al publicar cada versión (`scripts/changelog.mjs --md`): no se edita a mano.
 Cada cambio sale del mensaje del commit (o del PR, al mergearlo con squash).
 
+## 0.1.6 (2026-12-24)
+
+- Tres estilos para los datos de Hoy y el puntaje del sueño en color
+
+  Al editar Hoy, cada dato grande o cuadrado se puede ver de tres formas: con las barras de la semana, como hasta ahora; solo con el número en grande y una aclaración abajo; o con un círculo que muestra cuánto llevás del objetivo del día. El círculo está en los datos que tienen un objetivo y en Body Battery.
+
+  El puntaje del sueño de Garmin ahora se ve grande arriba a la derecha de la tarjeta, con un color según qué tan bueno es: verde si es excelente, lima si es bueno, mostaza si es regular y rojo si es malo.
+
 ## 0.1.5 (2026-12-23)
 
 - Elegir si querés registrar comidas
