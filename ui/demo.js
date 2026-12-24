@@ -135,11 +135,29 @@ function makeBody(key) {
 /** El puntaje que daría el reloj: más alto cuanto más se durmió. Con su propia semilla, para no cambiar el resto del día. */
 const makeScore = (key, minutes) => Math.min(98, Math.max(35, Math.round(54 + (minutes - 390) * 0.3 + between(randomOf(`puntaje-${key}`), -9, 9))));
 
+/** Los factores que daría el reloj, con los rangos ideales de una noche así. */
+function makeFactors(key, { minutes, stages }) {
+  const random = randomOf(`factores-${key}`);
+  const sum = (type) => stages.reduce((total, [t, m]) => total + (t === type ? m : 0), 0);
+  // Adentro del ideal es bueno o mejor; afuera, según cuánto se aleja.
+  const rate = (value, [from, to]) => {
+    if (value >= from && value <= to) return value <= from + (to - from) * 0.75 ? 'great' : 'good';
+    const away = value < from ? (from - value) / from : (value - to) / to;
+    return away < 0.08 ? 'good' : away < 0.3 ? 'fair' : 'poor';
+  };
+  const factor = (type, value, ideal, extra) => ({ type, value, level: rate(extra ? extra.times : value, ideal), ideal, ...extra });
+  const share = (from, to) => [Math.round(minutes * from), Math.round(minutes * to)];
+  return [
+    factor('duration', minutes, [420, 540]), factor('stress', whole(random, 9, 30), [0, 15]), factor('deep', sum('deep'), share(0.16, 0.33)),
+    factor('light', sum('light'), share(0.3, 0.64)), factor('rem', sum('rem'), share(0.21, 0.31)), factor('awake', sum('awake'), [0, 1], { times: stages.filter(([type]) => type === 'awake').length }),
+  ];
+}
+
 /** El día completo, como si ya hubiera terminado. */
 export function fullDay(key) {
   const random = randomOf(`pomfrey-${key}`);
   const night = makeSleep(key, random);
-  const sleep = { ...night, score: makeScore(key, night.minutes) };
+  const sleep = { ...night, score: makeScore(key, night.minutes), factors: makeFactors(key, night) };
   const wake = minutesOf(sleep.end);
   const workouts = makeWorkouts(key, random, wake);
   // El desayuno, después de levantarse o de correr.
@@ -177,6 +195,7 @@ export function perfectDay(key, goals) {
   const total = goals.sleep + 12;
   const stages = sleepStages(random, total).map(([type, m]) => [type === 'awake' ? 'light' : type, m]);
   const sleep = { start: atMinutes(key, 430 - total), end: atMinutes(key, 430), minutes: total, stages, score: 93 };
+  sleep.factors = makeFactors(key, sleep);
   const factor = (goals.kcal - 60) / dayKcal(day);
   const meals = factor >= 1 ? day.meals : day.meals.map((meal) => ({ ...meal, items: meal.items.map((item) => ({ ...item, g: Math.max(1, Math.floor(item.g * factor)) })) }));
   return { ...day, steps: Math.round(goals.steps * 1.08), sleep, workouts: [run], meals };

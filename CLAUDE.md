@@ -106,6 +106,9 @@ todavía falta, rojo = no se llegó. Letra Onest (`ui/fonts/`, licencia OFL). Si
 ## Reglas
 - Los objetivos se guardan con fecha: cambiarlos vale desde hoy y no cambia los días anteriores.
 - Las calorías se dan por cumplidas recién al cerrar el día. Los pasos, el sueño y el ejercicio, apenas se llega.
+- **Historial > Sueño** (diseño "Con el rango ideal", elegido por la usuaria, 2026-12-24, página "Detalle del sueño" del canvas): la noche arriba, después los
+  factores del puntaje (`ui/views/sleep-factors.js`; barra verde = rango ideal, punto = esa noche) y abajo el promedio. Salen de Garmin (`factorsOf`); lo que
+  no manda, no se muestra. Que llegue la calificación de la duración (`totalDuration`) y del estrés no está confirmado con una cuenta real.
 - Historial > Todo es una sola línea de tiempo con comidas, ejercicios, sueño y peso (pedido de la usuaria).
 - **Registrar comidas se puede apagar** (Ajustes, `store.tracksFood`): no se ve nada de comida ni de calorías comidas y los objetivos son 3
   (`store.goalCount`, nunca un 4 fijo). Las calorías gastadas en un ejercicio se siguen viendo. Apagarlo no borra nada: `store.day` deja de dar
