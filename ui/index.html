@@ -34,10 +34,12 @@
   <main id="view" class="view"></main>
 
   <nav id="nav" aria-label="Secciones">
-    <button type="button" data-tab="today"></button>
-    <button type="button" data-tab="food"></button>
-    <button type="button" data-tab="history"></button>
-    <button type="button" data-tab="goals"></button>
+    <div class="nav-tabs">
+      <button type="button" data-tab="today"></button>
+      <button type="button" data-tab="history"></button>
+      <button type="button" data-tab="goals"></button>
+    </div>
+    <button type="button" data-tab="food" aria-label="Cargar una comida"></button>
   </nav>
 
   <script type="module" src="app.js"></script>
