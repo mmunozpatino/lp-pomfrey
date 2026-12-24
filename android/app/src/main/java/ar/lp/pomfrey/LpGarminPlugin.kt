@@ -1,12 +1,8 @@
 package ar.lp.pomfrey
 
-import android.content.Context
 import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.net.Uri
-import android.security.keystore.KeyGenParameterSpec
-import android.security.keystore.KeyProperties
-import android.util.Base64
 import com.getcapacitor.JSObject
 import com.getcapacitor.Plugin
 import com.getcapacitor.PluginCall
@@ -16,12 +12,7 @@ import java.io.File
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
-import java.security.KeyStore
 import java.util.concurrent.Executors
-import javax.crypto.Cipher
-import javax.crypto.KeyGenerator
-import javax.crypto.SecretKey
-import javax.crypto.spec.GCMParameterSpec
 import org.json.JSONObject
 
 /**
@@ -57,33 +48,10 @@ class LpGarminPlugin : Plugin() {
 
     // ---------- La clave ----------
 
-    private fun prefs() = context.getSharedPreferences("garmin", Context.MODE_PRIVATE)
-
-    private fun secret(): SecretKey {
-        val store = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
-        (store.getKey(ALIAS, null) as? SecretKey)?.let { return it }
-        return KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore").apply {
-            init(KeyGenParameterSpec.Builder(ALIAS, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
-                .setBlockModes(KeyProperties.BLOCK_MODE_GCM).setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE).build())
-        }.generateKey()
-    }
-
     /** { key, token, until } */
-    private fun save(uid: String, value: JSONObject) {
-        val cipher = Cipher.getInstance(CIPHER).apply { init(Cipher.ENCRYPT_MODE, secret()) }
-        val text = cipher.iv + cipher.doFinal(value.toString().toByteArray())
-        prefs().edit().putString(uid, Base64.encodeToString(text, Base64.NO_WRAP)).commit()
-    }
-
-    private fun load(uid: String): JSONObject? = try {
-        prefs().getString(uid, null)?.let {
-            val bytes = Base64.decode(it, Base64.NO_WRAP)
-            val cipher = Cipher.getInstance(CIPHER).apply { init(Cipher.DECRYPT_MODE, secret(), GCMParameterSpec(128, bytes, 0, 12)) }
-            JSONObject(String(cipher.doFinal(bytes, 12, bytes.size - 12)))
-        }
-    } catch (e: Exception) {
-        null // Si Android perdió la llave, hay que volver a pegar la clave.
-    }
+    private val vault by lazy { KeyVault(context, "garmin", "lp-garmin") }
+    private fun save(uid: String, value: JSONObject) = vault.save(uid, value)
+    private fun load(uid: String): JSONObject? = vault.load(uid)
 
     private fun uid(call: PluginCall) = call.getString("uid")?.takeIf { it.isNotBlank() } ?: throw Problem("error", "Falta la cuenta.")
 
@@ -193,7 +161,7 @@ class LpGarminPlugin : Plugin() {
 
     @PluginMethod
     fun disconnect(call: PluginCall) = answer(call) {
-        prefs().edit().remove(uid(call)).commit()
+        vault.remove(uid(call))
         JSObject()
     }
 
@@ -218,8 +186,6 @@ class LpGarminPlugin : Plugin() {
         const val HOST = "https://personal.connectapi.garmin.com"
         const val TOKEN = "/personalapitoken-service/personal-api/personal-api-key/token"
         const val KEY_PAGE = "https://connect.garmin.com/app/settings/personalApiToken"
-        const val ALIAS = "lp-garmin"
-        const val CIPHER = "AES/GCM/NoPadding"
         val DAY = Regex("\\d{4}-\\d{2}-\\d{2}")
     }
 }

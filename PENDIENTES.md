@@ -9,8 +9,9 @@
 - [ ] Garmin directo: confirmar con una clave de verdad que todo llega como se espera (se probó con un servidor de prueba).
 - [ ] Garmin: bajar el archivo original de cada ejercicio (FIT) para tener recorrido, vueltas y pulsaciones sin Health Connect.
 - [ ] Copia de lo cargado a mano (comidas, objetivos, pesos): hoy existe solo en el celular y se pierde al cambiarlo.
-- [ ] Reconocer la comida de una foto de verdad (hoy propone un plato de ejemplo).
-- [ ] Leer códigos de barras de verdad y buscar el producto.
+- [x] Reconocer la comida de una foto (Gemini).
+- [ ] Fotos: probar con una clave de verdad y platos reales, y ver qué tan bien estima (se probó con un servidor de prueba).
+- [x] Leer códigos de barras y buscar el producto (Open Food Facts).
 - [x] Qué manda cuando el mismo dato llega de dos lados (está en CLAUDE.md, sección Health Connect).
 - [ ] Kilómetro a kilómetro de un ejercicio: hoy solo sale si la app manda las vueltas.
 

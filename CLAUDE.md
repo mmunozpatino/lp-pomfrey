@@ -7,7 +7,8 @@ App Android hecha con Capacitor 8: la pantalla es HTML/JS sin compilar en `ui/`,
 (`ar.lp.pomfrey`). Base copiada de LP Gamp (`C:\Develop\lp-gamp`). Sin web publicada y sin
 servidor: con la cuenta de Google solo se sabe quién entró.
 
-**Estado:** pasos, sueño, ejercicios y peso se leen de Health Connect y, con su propia clave, de Garmin (2026-12-23). Reconocer fotos y códigos sigue simulado.
+**Estado:** pasos, sueño, ejercicios y peso se leen de Health Connect y, con su propia clave, de Garmin (2026-12-23). Las comidas se cargan con una
+foto (Gemini, con la clave de cada persona) o con el código de barras (Open Food Facts) (2026-12-24).
 El modo de prueba tiene un año de datos inventados. Lo pendiente está en `PENDIENTES.md`.
 
 ## Diseño (aprobado por la usuaria)
@@ -70,6 +71,17 @@ todavía falta, rojo = no se llegó. Letra Onest (`ui/fonts/`, licencia OFL). Si
 - Solo Garmin: puntaje del sueño, Body Battery, estrés, pulsaciones en reposo, variabilidad, oxígeno y agua (en Hoy, y en el detalle de un día).
 - **Probar sin clave:** `node scripts/garmin-falso.mjs` (datos inventados) con la versión de depuración en el emulador; adentro dice cómo.
 
+## Fotos y códigos de comida (2026-12-24)
+- `LpFoodPlugin.kt` hace lo que la pantalla no puede (la CSP no la deja salir a internet). `ui/food-link.js` le habla; `ui/views/food.js` es la pantalla.
+- **Códigos:** la pantalla manda la franja del medio de la cámara unas veces por segundo y ML Kit la lee en el celular. `ui/products.js` (pura, con tests)
+  revisa el dígito de control y entiende la ficha de Open Food Facts. Solo se manda el código. La búsqueda por nombre de ahí pide cuenta: no se usa.
+- **Fotos:** Gemini, elegido por la usuaria por ser gratis. `ui/food-ai.js` (pura, con tests) arma el pedido y entiende la respuesta; si un modelo se quedó sin
+  pedidos o no responde, prueba con el otro. Va solo la foto (1024 px), con `store: false`. En el plan gratis Google puede usarla y puede verla una persona:
+  Ajustes > Fotos de comida (`ui/views/gemini.js`) lo dice antes de conectar, y tiene que seguir diciéndolo.
+- La clave de cada persona queda cifrada (`KeyVault.kt`, el mismo cifrado que la de Garmin), aparte por cuenta; no vuelve a la pantalla.
+- El APK publicado trae solo las librerías de celulares (`abiFilters`): en un emulador x86 hay que usar la versión de depuración.
+- **Probar sin clave:** `node scripts/gemini-falso.mjs` con la versión de depuración en el emulador; adentro dice cómo.
+
 ## Hoy editable (2026-12-23, diseño aprobado por la usuaria: página "Hoy editable" del canvas)
 - Una sola lista en orden; cada dato es Grande (todo el ancho, con gráfico), Cuadrado (número y objetivo) o Chico (solo el número), o está
   oculto. Los chicos seguidos comparten tarjeta; un cuadrado que queda solo se estira.
@@ -91,7 +103,7 @@ todavía falta, rojo = no se llegó. Letra Onest (`ui/fonts/`, licencia OFL). Si
 - **Registrar comidas se puede apagar** (Ajustes, `store.tracksFood`): no se ve nada de comida ni de calorías comidas y los objetivos son 3
   (`store.goalCount`, nunca un 4 fijo). Las calorías gastadas en un ejercicio se siguen viendo. Apagarlo no borra nada: `store.day` deja de dar
   las comidas y al activarlo vuelven. Una pantalla o un texto nuevo sobre comida tiene que mirar `tracksFood` (las pantallas, con `when`).
-- Reconocer fotos y leer códigos está simulado y la pantalla lo dice. Las fotos quedan en el dispositivo, achicadas.
+- En el navegador, reconocer fotos y leer códigos es un ejemplo y la pantalla lo dice. Las fotos guardadas quedan en el dispositivo, achicadas.
 - Las recomendaciones citan su fuente y son guías generales; la app no diagnostica.
 
 ## Desarrollo

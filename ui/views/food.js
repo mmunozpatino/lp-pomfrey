@@ -1,9 +1,11 @@
 // Cargar una comida: foto, código o escrita; después se revisan las porciones y se guarda. La misma pantalla de revisar
 // sirve para cambiar o borrar una comida ya guardada.
 import { store } from '../app-store.js';
-import { back, choices, currentView, el, empty, field, go, home, icon, openSheet, render, roundButton, stepper, svg, toast } from '../dom.js';
+import { back, choices, currentView, el, empty, field, go, home, icon, openSheet, render, roundButton, sheetOpen, stepper, svg, toast } from '../dom.js';
 import { MEAL_KINDS, dayKcal, dec, macrosOf, mealKcal, mealKindAt, num, parseNumber, relativeDay, timeOf, addDays } from '../health.js';
 import { PLATES, PRODUCTS, itemOf, parseMeal, plateMeal, searchFoods, titleOf } from '../foods.js';
+import { findProduct, gemini, native, recognizeFood, scanCode } from '../food-link.js';
+import { cleanCode } from '../products.js';
 
 /** La comida que se está revisando, y si ya estaba guardada. */
 let draft = null;
@@ -54,7 +56,7 @@ async function startCamera(holder, hint, torch, scanning) {
     if (!scanning) hint.textContent = 'Que entre todo el plato';
     torch.hidden = !camera.track.getCapabilities?.().torch;
   } catch {
-    hint.textContent = `Sin cámara: uso un ${scanning ? 'código' : 'plato'} de ejemplo`;
+    hint.textContent = native() ? `Sin permiso para la cámara: ${scanning ? 'escribí el código' : 'elegí una imagen'}` : `Sin cámara: uso un ${scanning ? 'código' : 'plato'} de ejemplo`;
   }
 }
 /** Achica una imagen a un cuadrado de 360 px: alcanza para verla y ocupa poco. */
@@ -64,20 +66,126 @@ function shrink(source, width, height) {
   canvas.getContext('2d').drawImage(source, (width - side) / 2, (height - side) / 2, side, side, 0, 0, 360, 360);
   return canvas.toDataURL('image/jpeg', 0.72);
 }
+/** La foto entera, para reconocerla: con 1024 px de lado se distingue la comida y pesa poco. */
+function whole(source, width, height) {
+  const scale = Math.min(1, 1024 / Math.max(width, height));
+  const canvas = el('canvas', { width: Math.round(width * scale), height: Math.round(height * scale) });
+  canvas.getContext('2d').drawImage(source, 0, 0, canvas.width, canvas.height);
+  return canvas.toDataURL('image/jpeg', 0.85);
+}
+const bothSizes = (source, width, height) => ({ photo: shrink(source, width, height), large: whole(source, width, height) });
 async function photoOf(file) {
   const image = await createImageBitmap(file);
-  return shrink(image, image.width, image.height);
+  return bothSizes(image, image.width, image.height);
 }
 
-/** El reconocimiento de prueba: todavía no mira la foto, propone un plato de ejemplo distinto cada vez. */
-function recognize(photo, screen) {
+/** Un plato de ejemplo, distinto cada vez: en el navegador, o para ver cómo es antes de conectar Gemini. */
+function example(photo, screen) {
   screen.classList.add('looking');
   setTimeout(() => {
     if (!screen.isConnected) return;
     const kind = picked.kind ?? defaultKind();
     const plates = PLATES[kind];
-    startDraft({ ...plateMeal(plates[store.nextPhoto() % plates.length]), kind, via: 'foto', photo, note: 'Es un ejemplo: el reconocimiento de fotos todavía no está conectado.' });
+    startDraft({ ...plateMeal(plates[store.nextPhoto() % plates.length]), kind, via: 'foto', photo, note: 'Es un ejemplo: no se miró la foto.' });
   }, matchMedia('(prefers-reduced-motion: reduce)').matches ? 200 : 1300);
+}
+
+/** Una hoja con una explicación y botones [[valor, texto]]: devuelve el elegido. */
+const ask = (title, text, options) => openSheet(title, (close) => el('div', { class: 'stack' }, el('p', {}, text),
+  options.map(([value, label], i) => el('button', { type: 'button', class: `button ${i ? '' : 'primary'}`, onclick: () => close(value) }, label))));
+
+const FAILS = {
+  limit: ['Se terminaron las fotos gratis', 'Gemini da una cantidad por día y por minuto. Probá en un rato, o cargala a mano con la foto.'],
+  busy: ['Gemini no responde', 'Suele durar poco. Probá de nuevo, o cargala a mano con la foto.'],
+  offline: ['No hay conexión', 'Para reconocer la foto hace falta internet. También podés cargarla a mano.'],
+  key: ['Gemini no aceptó tu clave', 'Puede que la hayas borrado o que esté vencida. Pegá una nueva para seguir.'],
+};
+
+/** Mira la foto con Gemini. photo es la chica, que se guarda; large, la que se manda. */
+async function recognize({ photo, large }, screen) {
+  const byHand = () => startDraft({ title: '', items: [], via: 'foto', photo, note: 'Agregá abajo lo que comiste.' });
+  if (!native()) return example(photo, screen);
+  if (!gemini.connected) {
+    const choice = await ask('Para reconocer fotos, conectá Gemini', 'Es la inteligencia artificial de Google. Se usa con una clave gratis que creás una sola vez.', [['connect', 'Conectar Gemini'], ['hand', 'Cargarla a mano con la foto'], ['example', 'Ver un ejemplo']]);
+    if (!screen.isConnected) return undefined;
+    if (choice === 'connect') return go('gemini', { from: 'food' });
+    if (choice === 'hand') return byHand();
+    return choice === 'example' ? example(photo, screen) : render();
+  }
+  screen.classList.add('looking');
+  let failed;
+  try {
+    const { title, items } = await recognizeFood(large.split(',')[1]);
+    if (!screen.isConnected) return undefined;
+    if (items.length) return startDraft({ title: title || titleOf(items), items, via: 'foto', photo, note: 'Lo estimó Gemini mirando la foto: puede equivocarse, sobre todo en los gramos. Corregí lo que haga falta.' });
+    failed = ['No vi comida en la foto', 'Probá más cerca, con más luz y con todo el plato adentro.'];
+  } catch (error) {
+    if (!screen.isConnected) return undefined;
+    failed = FAILS[error.code] ?? ['No se pudo reconocer la foto', error.message];
+    if (error.code === 'key') failed.key = true;
+  }
+  screen.classList.remove('looking');
+  const choice = await ask(failed[0], failed[1], [failed.key ? ['connect', 'Cambiar la clave'] : ['again', 'Sacar otra'], ['hand', 'Cargarla a mano con la foto']]);
+  if (!screen.isConnected) return undefined;
+  if (choice === 'connect') return go('gemini', { from: 'food' });
+  return choice === 'hand' ? byHand() : render();
+}
+
+// ---------- Códigos de barras ----------
+
+/** Mira la cámara varias veces por segundo hasta encontrar un código bien leído. */
+async function watchCodes(holder, screen, onCode) {
+  while (screen.isConnected && !screen.classList.contains('looking')) {
+    const video = holder.querySelector('video');
+    if (video?.videoWidth && !document.hidden && !sheetOpen()) {
+      // Solo la franja del medio, que es lo que muestra el marco.
+      const [w, h] = [video.videoWidth, video.videoHeight];
+      const canvas = el('canvas', { width: w, height: Math.round(h * 0.6) });
+      canvas.getContext('2d').drawImage(video, 0, h * 0.2, w, h * 0.6, 0, 0, w, canvas.height);
+      const code = cleanCode(await scanCode(canvas.toDataURL('image/jpeg', 0.8).split(',')[1]).catch(() => null));
+      if (code && screen.isConnected && !sheetOpen() && !screen.classList.contains('looking')) return onCode(code);
+    }
+    await new Promise((resolve) => { setTimeout(resolve, 200); });
+  }
+  return undefined;
+}
+
+/** Busca el producto y lo deja listo para revisar. */
+async function lookUp(code, screen) {
+  screen.classList.add('looking');
+  let found = null;
+  let trouble = null;
+  try {
+    found = await findProduct(code);
+  } catch (error) {
+    trouble = error;
+  }
+  if (!screen.isConnected) return undefined;
+  if (found?.item) {
+    return startDraft({ title: found.name, items: [found.item], via: 'codigo', note: `Los datos son de Open Food Facts, que completa la gente: comparalos con el envase.${found.guessed ? ' No dice cuánto es una porción: puse 100 g.' : ''}` });
+  }
+  screen.classList.remove('looking');
+  const choice = trouble ? await ask(trouble.code === 'offline' ? 'No hay conexión' : 'No se pudo buscar el producto', trouble.code === 'offline' ? 'Para buscar el producto hace falta internet.' : trouble.message, [['retry', 'Probar de nuevo'], ['hand', 'Cargarlo a mano']])
+    : await ask(found ? found.name : 'Ese producto no está', found ? 'Está en Open Food Facts, pero sin las calorías. Podés copiarlas del envase.' : `Open Food Facts no tiene el código ${code}. Podés copiar las calorías del envase.`, [['hand', 'Cargarlo a mano'], ['again', 'Leer otro código']]);
+  if (!screen.isConnected) return undefined;
+  if (choice === 'retry') return lookUp(code, screen);
+  const own = choice === 'hand' && await ownFood(found?.name ?? '');
+  if (!screen.isConnected) return undefined;
+  return own ? startDraft({ title: own.name, items: [own], via: 'codigo' }) : render();
+}
+
+async function typeCode(screen) {
+  const code = await openSheet('Escribir el código', (close) => {
+    const input = el('input', { type: 'text', inputmode: 'numeric', autocomplete: 'off', maxlength: 20, autofocus: true });
+    const error = el('p', { class: 'hint text-out', role: 'alert' });
+    return el('form', { class: 'stack', onsubmit: (event) => {
+      event.preventDefault();
+      const clean = cleanCode(input.value);
+      if (clean) close(clean);
+      else error.textContent = 'Ese número no es de un código de barras. Fijate que estén todos: son 8, 12 o 13.';
+    } }, field('Los números de abajo de las barras', input), error, el('button', { class: 'button primary large' }, 'Buscar'));
+  });
+  if (code && screen.isConnected) lookUp(code, screen);
 }
 
 function kcalLeft(kcalAfter = 0) {
@@ -135,9 +243,9 @@ export const food = {
       const [chosen] = file.files;
       if (!chosen) return;
       try {
-        const photo = await photoOf(chosen);
-        holder.replaceChildren(el('img', { src: photo, alt: '' }));
-        recognize(photo, screen);
+        const sizes = await photoOf(chosen);
+        holder.replaceChildren(el('img', { src: sizes.photo, alt: '' }));
+        recognize(sizes, screen);
       } catch {
         toast('No se pudo abrir esa imagen.');
       }
@@ -145,26 +253,31 @@ export const food = {
     const shoot = () => {
       if (screen.classList.contains('looking')) return;
       const video = holder.querySelector('video');
-      let photo = null;
+      let sizes = { photo: null };
       if (video?.videoWidth) {
-        photo = shrink(video, video.videoWidth, video.videoHeight);
-        holder.replaceChildren(el('img', { src: photo, alt: '' }));
+        sizes = bothSizes(video, video.videoWidth, video.videoHeight);
+        holder.replaceChildren(el('img', { src: sizes.photo, alt: '' }));
+      } else if (native()) {
+        toast('La cámara no está lista. Fijate que tenga permiso, o elegí una imagen.');
+        return;
       }
-      recognize(photo, screen);
+      recognize(sizes, screen);
     };
     const readCode = () => {
       const product = PRODUCTS[store.nextPhoto() % PRODUCTS.length];
-      startDraft({ title: product.name, items: [itemOf({ ...product, id: product.code }, product.g)], via: 'codigo', note: 'Es un producto de ejemplo: el lector de códigos todavía no está conectado.' });
+      startDraft({ title: product.name, items: [itemOf({ ...product, id: product.code }, product.g)], via: 'codigo', note: 'Es un producto de ejemplo: los códigos se leen desde la app instalada en el celular.' });
     };
     const screen = el('div', { class: `camera ${scanning ? 'scanning' : ''}` },
       holder, el('div', { class: 'camera-frame', 'aria-hidden': 'true' }),
       el('div', { class: 'camera-top' }, roundButton('close', 'Cerrar', exit, 'glass'), kindTabs(), torch), hint,
-      el('div', { class: 'camera-looking', role: 'status' }, icon('spark', 24), 'Mirando el plato…'),
+      el('div', { class: 'camera-looking', role: 'status' }, el('p', {}, icon('spark', 24), scanning ? 'Buscando el producto…' : 'Mirando el plato…'), el('button', { type: 'button', class: 'button', onclick: () => render() }, 'Cancelar')),
       el('div', { class: 'camera-panel' }, modeTabs(),
-        scanning ? el('div', { class: 'stack-tight' }, el('button', { type: 'button', class: 'button primary large', onclick: readCode }, 'Leer un código de ejemplo'), el('button', { type: 'button', class: 'button', onclick: () => { picked.mode = 'escribir'; render(); } }, 'No tiene código, lo escribo'))
+        scanning ? el('div', { class: 'stack-tight' }, native() ? el('button', { type: 'button', class: 'button strong', onclick: () => typeCode(screen) }, 'Escribir los números del código') : el('button', { type: 'button', class: 'button primary large', onclick: readCode }, 'Leer un código de ejemplo'), el('button', { type: 'button', class: 'button', onclick: () => { picked.mode = 'escribir'; render(); } }, 'No tiene código, lo escribo'))
           : el('div', { class: 'shutter-row' }, el('button', { type: 'button', class: 'square', 'aria-label': 'Elegir una imagen', onclick: () => file.click() }, icon('image')), el('button', { type: 'button', class: 'shutter', 'aria-label': 'Sacar la foto', onclick: shoot }), el('button', { type: 'button', class: 'link', onclick: repeatSheet }, 'Repetir una de antes')),
         leftLine(), file));
     startCamera(holder, hint, torch, scanning);
+    // Recién cuando la pantalla ya está puesta.
+    if (scanning && native()) setTimeout(() => watchCodes(holder, screen, (code) => { navigator.vibrate?.(60); lookUp(code, screen); }), 0);
     return screen;
   },
 };
@@ -200,6 +313,22 @@ function writeScreen() {
 
 // ---------- Revisar ----------
 
+/** Algo que no está en la lista, con sus calorías. Devuelve el renglón, o undefined. */
+const ownFood = (name0) => openSheet('A mano', (close) => {
+  const name = el('input', { type: 'text', value: name0, maxlength: 60, autocomplete: 'off' });
+  const kcal = el('input', { type: 'text', inputmode: 'numeric', autocomplete: 'off' });
+  const error = el('p', { class: 'hint text-out', role: 'alert' });
+  return el('form', { class: 'stack', onsubmit: (event) => {
+    event.preventDefault();
+    const value = parseNumber(kcal.value);
+    if (!name.value.trim() || value == null || value > 5000) {
+      error.textContent = !name.value.trim() ? 'Falta el nombre.' : 'Poné las calorías, entre 0 y 5.000.';
+      return;
+    }
+    close({ id: 'propia', name: name.value.trim(), k: value, p: 0, c: 0, f: 0, g: 100, step: 25, portion: true });
+  } }, field('Qué es', name), field('Calorías de una porción', kcal), error, el('button', { class: 'button primary large' }, 'Agregar'));
+});
+
 async function addFood(onAdd) {
   const chosen = await openSheet('Agregar algo que falta', (close) => {
     const list = el('div', { class: 'card list plain' });
@@ -215,20 +344,7 @@ async function addFood(onAdd) {
   });
   if (!chosen) return;
   if (!('own' in chosen)) return onAdd(chosen);
-  const own = await openSheet('A mano', (close) => {
-    const name = el('input', { type: 'text', value: chosen.own, maxlength: 60, autocomplete: 'off' });
-    const kcal = el('input', { type: 'text', inputmode: 'numeric', autocomplete: 'off' });
-    const error = el('p', { class: 'hint text-out', role: 'alert' });
-    return el('form', { class: 'stack', onsubmit: (event) => {
-      event.preventDefault();
-      const value = parseNumber(kcal.value);
-      if (!name.value.trim() || value == null || value > 5000) {
-        error.textContent = !name.value.trim() ? 'Falta el nombre.' : 'Poné las calorías, entre 0 y 5.000.';
-        return;
-      }
-      close({ id: 'propia', name: name.value.trim(), k: value, p: 0, c: 0, f: 0, g: 100, step: 25, portion: true });
-    } }, field('Qué es', name), field('Calorías de una porción', kcal), error, el('button', { class: 'button primary large' }, 'Agregar'));
-  });
+  const own = await ownFood(chosen.own);
   if (own) onAdd(own);
 }
 
