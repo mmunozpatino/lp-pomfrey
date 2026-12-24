@@ -100,7 +100,7 @@ todavía falta, rojo = no se llegó. Letra Onest (`ui/fonts/`, licencia OFL). Si
   va y la rayita del objetivo; sin él (y el sueño), dónde cae hoy en lo habitual de la persona: `usualRange`, 8 de cada 10 de los 30 días anteriores (el peso,
   90). Con menos de 7 días (5 pesos) no hay barra y queda la aclaración. No dice si está bien o mal: solo si es lo de siempre.
 - El puntaje del sueño de Garmin va grande arriba a la derecha de la tarjeta, con los cortes de Garmin: 90 excelente (verde), 80 bueno (lima),
-  60 regular (mostaza), menos es malo (rojo). `sleepScoreLevel`.
+  60 regular (mostaza), menos es malo (rojo). `sleepScoreLevel`. En Hoy va solo el número con su color (pedido de la usuaria); la palabra, solo en el detalle.
 - "Atrás" sale sin guardar, con un aviso que permite guardar. "N de 4 objetivos" cuenta todos, aunque estén ocultos. Sin registrar comidas, las calorías no están
   en Hoy ni en "Para agregar", pero conservan su lugar (`restoreFood`).
 
