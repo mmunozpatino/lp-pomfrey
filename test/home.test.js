@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { HOME_ITEMS, addItem, cleanHome, hiddenItems, hideItem, homeBlocks, moveItem, originalHome, resizeItem, restoreFood, sameHome, withoutFood } from '../ui/home.js';
+import { HOME_ITEMS, addItem, cleanHome, hiddenItems, hideItem, homeBlocks, moveItem, originalHome, resizeItem, restyleItem, restoreFood, sameHome, withoutFood } from '../ui/home.js';
 import { createStore } from '../ui/store.js';
 
 const ids = (items) => items.map((item) => item.id).join(' ');
@@ -103,4 +103,17 @@ test('volver al original sin registrar comidas también es el de fábrica al act
 test('las calorías vuelven al principio si ya no está nada de lo que tenían antes', () => {
   assert.equal(ids(restoreFood(of('pasos:q calorias:q'), of('agua:s'))), 'calorias agua');
   assert.equal(ids(withoutFood(of('calorias:q agua:s'))), 'agua');
+});
+
+test('el estilo se guarda con el dato, sobrevive al tamaño y barras es el de fábrica', () => {
+  const start = of('pasos:q agua:b');
+  const ring = restyleItem(start, 'pasos', 'ring');
+  assert.deepEqual(ring[0], { id: 'pasos', size: 'square', style: 'ring' });
+  assert.ok(!sameHome(start, ring));
+  assert.deepEqual(resizeItem(ring, 'pasos', 'small')[0], { id: 'pasos', size: 'small', style: 'ring' });
+  assert.deepEqual(restyleItem(ring, 'pasos', 'bars'), start);
+  assert.deepEqual(cleanHome([...ring, { id: 'peso', size: 'big', style: 'torta' }]), [...ring, { id: 'peso', size: 'big' }]);
+  const storage = memory();
+  createStore(storage, clock).setHome(ring);
+  assert.deepEqual(createStore(storage, clock).home(), ring);
 });

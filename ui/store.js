@@ -16,7 +16,7 @@ const fresh = () => ({
   photoTurn: 0,
   // Si registra comidas. En false no se ve nada de comida, pero lo cargado sigue en `changes`.
   food: true,
-  // Cómo ordenó Hoy: [{ id, size }]. null = como viene de fábrica.
+  // Cómo ordenó Hoy: [{ id, size, style? }]. null = como viene de fábrica.
   home: null,
 });
 

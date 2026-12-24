@@ -77,6 +77,10 @@ todavía falta, rojo = no se llegó. Letra Onest (`ui/fonts/`, licencia OFL). Si
   fábrica (así, al ponerle objetivo a la fuerza, aparece sola). Un dato nuevo de una versión futura cae en "Para agregar".
 - `ui/views/home-items.js`: cada dato en cada tamaño, para Hoy y para la edición. Lo que solo da el reloj no se muestra en Hoy si no llegó nada
   en 7 días. `ui/views/home.js`: Hoy y la edición (botón al final o mantener apretada una tarjeta; tocar, arrastrar desde los puntitos).
+- **Estilo** de cada dato Grande o Cuadrado, aparte del tamaño (pedido de la usuaria, 2026-12-24): Barras (el de fábrica, no se guarda; en otros datos es
+  Curva, Etapas o Detalle), Número (grande, con su aclaración) o Círculo (lo de hoy sobre el objetivo; solo si el dato tiene uno). `stylesFor` dice cuáles hay.
+- El puntaje del sueño de Garmin va grande arriba a la derecha de la tarjeta, con los cortes de Garmin: 90 excelente (verde), 80 bueno (lima),
+  60 regular (mostaza), menos es malo (rojo). `sleepScoreLevel`.
 - "Atrás" sale sin guardar, con un aviso que permite guardar. "N de 4 objetivos" cuenta todos, aunque estén ocultos. Sin registrar comidas, las calorías no están
   en Hoy ni en "Para agregar", pero conservan su lugar (`restoreFood`).
 

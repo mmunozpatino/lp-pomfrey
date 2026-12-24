@@ -1,8 +1,8 @@
-// La parte de Hoy que arma cada persona, y su modo de edición: ordenar, elegir tamaños, ocultar y agregar.
+// La parte de Hoy que arma cada persona, y su modo de edición: ordenar, elegir tamaños y estilos, ocultar y agregar.
 import { store } from '../app-store.js';
 import { back, currentView, el, go, icon, toast } from '../dom.js';
-import { HOME_ITEMS, SIZES, addItem, hiddenItems, hideItem, homeBlocks, moveItem, resizeItem, sameHome } from '../home.js';
-import { drawItem, homeItem } from './home-items.js';
+import { HOME_ITEMS, SIZES, addItem, hiddenItems, hideItem, homeBlocks, moveItem, resizeItem, restyleItem, sameHome, styleOf } from '../home.js';
+import { drawItem, homeItem, stylesFor } from './home-items.js';
 
 /** Los renglones. draw(item, shape) dibuja cada dato. */
 const grid = (items, draw, cls = '') => el('div', { class: `home-grid ${cls}` }, homeBlocks(items).map(({ type, items: group }) => (type === 'small'
@@ -36,9 +36,9 @@ function holdToEdit(node) {
 
 export function homeItems(key) {
   const shown = store.home().filter(({ id }) => homeItem(id, key).has);
-  const draw = ({ id }, shape) => {
-    const node = drawItem(id, shape, key);
-    node.dataset.id = id;
+  const draw = (item, shape) => {
+    const node = drawItem(item, shape, key);
+    node.dataset.id = item.id;
     if (['big', 'wide'].includes(shape)) node.classList.add('full');
     return node;
   };
@@ -61,6 +61,22 @@ function picture(size) {
   for (const [name, value] of [['viewBox', '0 0 54 32'], ['width', 54], ['height', 32], ['class', 'size-picture'], ['aria-hidden', 'true']]) node.setAttribute(name, value);
   PICTURES[size].forEach((d) => { const path = document.createElementNS(NS, 'path'); path.setAttribute('d', d); node.append(path); });
   return node;
+}
+
+const STYLE_PICTURES = { bars: 'M4 20v-6M9.300 20V9M14.700 20v-8M20 20V4', number: 'M5 8l3.500-3v14M14 8.500a3 3 0 1 1 5.300 2L13.500 19H20', ring: 'M12 3a9 9 0 1 1-8.600 6.300' };
+function stylePicture(style) {
+  const node = document.createElementNS(NS, 'svg');
+  for (const [name, value] of [['viewBox', '0 0 24 24'], ['width', 20], ['height', 20], ['class', 'icon'], ['aria-hidden', 'true']]) node.setAttribute(name, value);
+  const path = document.createElementNS(NS, 'path');
+  path.setAttribute('d', STYLE_PICTURES[style]);
+  node.append(path);
+  return node;
+}
+function stylePicker(item) {
+  const options = stylesFor(item.id, item.size, store.today());
+  if (!options.length) return el('p', { class: 'styles-none' }, 'En chico se ve solo el número. Los otros tamaños tienen más estilos.');
+  const now = options.some(([style]) => style === styleOf(item)) ? styleOf(item) : 'bars';
+  return el('div', { class: 'styles', role: 'group', 'aria-label': 'Estilo' }, options.map(([style, name]) => el('button', { type: 'button', 'data-focus': `style-${style}`, 'aria-pressed': String(style === now), onclick: () => { change(restyleItem(editor.items, item.id, style)); paint(); reveal(item.id); } }, stylePicture(style), name)));
 }
 
 function change(items, undo = null) {
@@ -131,7 +147,7 @@ function panel() {
   const { items, selected, undo } = editor;
   const at = items.findIndex((item) => item.id === selected);
   if (at < 0) {
-    return el('div', { class: 'edit-panel hint-panel', role: 'status' }, el('p', {}, undo?.text ?? 'Tocá una tarjeta para cambiar su tamaño. Para moverla, arrastrala desde los puntitos.'),
+    return el('div', { class: 'edit-panel hint-panel', role: 'status' }, el('p', {}, undo?.text ?? 'Tocá una tarjeta para cambiar su tamaño y su estilo. Para moverla, arrastrala desde los puntitos.'),
       undo && el('button', { type: 'button', class: 'link', 'data-focus': 'undo', onclick: () => { change(undo.items); paint(); } }, 'Deshacer'));
   }
   const move = (to) => () => { change(moveItem(items, selected, to)); paint(); reveal(selected); };
@@ -139,6 +155,7 @@ function panel() {
     el('div', { class: 'edit-panel-head' }, el('h2', {}, HOME_ITEMS[selected]),
       el('button', { type: 'button', class: 'edit-hide', onclick: () => { editor.selected = null; change(hideItem(items, selected), { items, text: `Ocultaste ${HOME_ITEMS[selected]}.` }); paint(); } }, icon('hide', 20), 'Ocultar')),
     el('div', { class: 'sizes', role: 'group', 'aria-label': 'Tamaño' }, Object.entries(SIZES).map(([size, name]) => el('button', { type: 'button', 'data-focus': size, 'aria-pressed': String(items[at].size === size), onclick: () => { change(resizeItem(items, selected, size)); paint(); reveal(selected); } }, picture(size), name))),
+    stylePicker(items[at]),
     el('div', { class: 'two' },
       el('button', { type: 'button', class: 'button strong', 'data-focus': 'before', disabled: at === 0, onclick: move(at - 1) }, icon('up', 18), 'Mover antes'),
       el('button', { type: 'button', class: 'button strong', 'data-focus': 'after', disabled: at === items.length - 1, onclick: move(at + 1) }, icon('down', 18), 'Mover después')));
@@ -148,9 +165,10 @@ function paint() {
   const { root, items, selected, dragging } = editor;
   const key = store.today();
   const focus = root.contains(document.activeElement) && document.activeElement.dataset.focus;
-  const draw = ({ id }, shape) => {
+  const draw = (item, shape) => {
+    const { id } = item;
     const on = id === selected || id === dragging?.id;
-    const node = drawItem(id, shape, key, () => (editor.selected === id ? pick(null) : pick(id)));
+    const node = drawItem(item, shape, key, () => (editor.selected === id ? pick(null) : pick(id)));
     node.setAttribute('aria-pressed', String(id === selected));
     node.dataset.focus = `item-${id}`;
     return el('div', { class: `edit-item ${['big', 'wide'].includes(shape) ? 'full' : ''} ${shape === 'small' ? 'is-cell' : ''} ${on ? 'on' : ''} ${id === dragging?.id ? 'moving' : ''}`, 'data-id': id }, node,

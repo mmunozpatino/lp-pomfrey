@@ -132,10 +132,14 @@ function makeBody(key) {
   return { battery: whole(random, 32, 78), charged, drained, stress: whole(random, 20, 44), rest: whole(random, 52, 58), hrv: whole(random, 41, 50), hrvStatus: 'equilibrada', spo2: whole(random, 95, 98), water: whole(random, 14, 24) * 100, waterGoal: 2000 };
 }
 
+/** El puntaje que daría el reloj: más alto cuanto más se durmió. Con su propia semilla, para no cambiar el resto del día. */
+const makeScore = (key, minutes) => Math.min(98, Math.max(35, Math.round(54 + (minutes - 390) * 0.3 + between(randomOf(`puntaje-${key}`), -9, 9))));
+
 /** El día completo, como si ya hubiera terminado. */
 export function fullDay(key) {
   const random = randomOf(`pomfrey-${key}`);
-  const sleep = makeSleep(key, random);
+  const night = makeSleep(key, random);
+  const sleep = { ...night, score: makeScore(key, night.minutes) };
   const wake = minutesOf(sleep.end);
   const workouts = makeWorkouts(key, random, wake);
   // El desayuno, después de levantarse o de correr.
@@ -172,7 +176,7 @@ export function perfectDay(key, goals) {
   // Sin despertares, así los minutos dormidos son los pedidos.
   const total = goals.sleep + 12;
   const stages = sleepStages(random, total).map(([type, m]) => [type === 'awake' ? 'light' : type, m]);
-  const sleep = { start: atMinutes(key, 430 - total), end: atMinutes(key, 430), minutes: total, stages };
+  const sleep = { start: atMinutes(key, 430 - total), end: atMinutes(key, 430), minutes: total, stages, score: 93 };
   const factor = (goals.kcal - 60) / dayKcal(day);
   const meals = factor >= 1 ? day.meals : day.meals.map((meal) => ({ ...meal, items: meal.items.map((item) => ({ ...item, g: Math.max(1, Math.floor(item.g * factor)) })) }));
   return { ...day, steps: Math.round(goals.steps * 1.08), sleep, workouts: [run], meals };
