@@ -20,13 +20,16 @@ import { geminiView } from './views/gemini.js';
 import { startGemini } from './food-link.js';
 
 startSplash();
-for (const [tab, name, text] of [['today', 'today', 'Hoy'], ['food', 'camera', 'Comí'], ['history', 'history', 'Historial'], ['goals', 'target', 'Objetivos']]) {
+// Solo la pestaña elegida muestra su nombre (lo decide el CSS); las demás lo tienen en aria-label.
+for (const [tab, name, text] of [['today', 'today', 'Hoy'], ['history', 'history', 'Historial'], ['goals', 'target', 'Objetivos']]) {
+  const button = $(`#nav [data-tab="${tab}"]`);
   const label = document.createElement('span');
-  label.className = 'nav-icon';
-  label.append(icon(name, 24));
-  $(`#nav [data-tab="${tab}"]`).append(label, text);
+  label.textContent = text;
+  button.setAttribute('aria-label', text);
+  button.append(icon(name, 26), label);
 }
-/** Sin registrar comidas, la barra queda con tres pestañas. */
+$('#nav [data-tab="food"]').append(icon('kcal', 28));
+/** Sin registrar comidas, el botón de comida no está y la cápsula ocupa todo el ancho. */
 const drawTabs = () => { $('#nav [data-tab="food"]').hidden = !store.tracksFood; };
 drawTabs();
 store.subscribe(drawTabs);
