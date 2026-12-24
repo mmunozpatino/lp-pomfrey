@@ -39,7 +39,7 @@ export function sleepCard(sleep, status, { title = 'Sueño de anoche', onclick }
       sleep.score ? sleepScore(sleep.score, { word: !onclick }) : pill),
     sleepChart(sleep),
     el('span', { class: 'chart-ends' }, el('span', {}, timeOf(sleep.start)), el('span', {}, timeOf(sleep.end))),
-    el('span', { class: 'legend' }, ['awake', 'rem', 'light', 'deep', 'asleep'].filter((type) => (type === 'asleep' ? totals.asleep : !totals.asleep || totals[type])).map((type) => el('span', {}, el('i', { style: { background: STAGES[type][1] } }), onclick ? STAGES[type][0] : [STAGES[type][0], el('b', {}, hm(totals[type]))]))),
+    el('span', { class: 'legend' }, ['awake', 'rem', 'light', 'deep', 'asleep'].filter((type) => (type === 'asleep' ? totals.asleep : !totals.asleep || totals[type])).map((type) => el('span', {}, el('i', { style: { background: STAGES[type][1] } }), onclick || sleep.factors ? STAGES[type][0] : [STAGES[type][0], el('b', {}, hm(totals[type]))]))),
     !onclick && sleep.score && el('span', { class: 'sub' }, 'El puntaje es de Garmin y va de 0 a 100.'),
     sleep.loose && el('span', { class: 'sub' }, 'Cuánto hubo de cada etapa. Garmin no dice a qué hora fue cada una.'),
   ];

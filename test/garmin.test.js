@@ -90,3 +90,22 @@ test('qué llegó, para Ajustes', () => {
   const found = Object.fromEntries(garminArrivals(read({ sleep: [night()], workouts: [activity()] })).map((a) => [a.kind, a.count]));
   assert.deepEqual([found.sleep, found.score, found.workout, found.stress], [1, 1, 1, 0]);
 });
+
+test('los factores del puntaje: calificación, rango ideal y solo lo que manda Garmin', () => {
+  const item = (qualifierKey, optimalStart, optimalEnd, more = {}) => ({ value: 50, qualifierKey, optimalStart, optimalEnd, ...more });
+  const factorsOf = (patch) => Object.fromEntries((read({ sleep: [night(patch)] })[DAY].sleep.factors ?? []).map((f) => [f.type, f]));
+  const full = factorsOf({ awakeCount: 2, avgSleepStress: 21.4, sleepScores: {
+    overall: { value: 68 }, totalDuration: item('FAIR', 28800, 28800), stress: item('FAIR', 0, 15), awakeCount: item('GOOD', 0, 1), lightPercentage: item('INVALID', 30, 64),
+    deepPercentage: item('EXCELLENT', 16, 33, { idealStartInSeconds: 4320, idealEndInSeconds: 8910 }), remPercentage: item('POOR', 21, 31),
+  } });
+  assert.deepEqual(full.duration, { type: 'duration', value: 450, level: 'fair', ideal: [480, 480] });
+  assert.deepEqual(full.stress, { type: 'stress', value: 21, level: 'fair', ideal: [0, 15] });
+  assert.deepEqual(full.deep, { type: 'deep', value: 90, level: 'great', ideal: [72, 149] });
+  assert.deepEqual(full.light, { type: 'light', value: 250, ideal: [135, 288] });
+  assert.deepEqual(full.rem.ideal, [95, 140]);
+  assert.deepEqual(full.awake, { type: 'awake', value: 10, level: 'good', ideal: [0, 1], times: 2 });
+  const some = factorsOf({ avgSleepStress: -1, sleepScores: { overall: { value: 68 }, remPercentage: item('POOR') } });
+  assert.deepEqual(Object.keys(some), ['duration', 'deep', 'light', 'rem', 'awake']);
+  assert.deepEqual(some.duration, { type: 'duration', value: 450 });
+  assert.equal(read({ sleep: [night()] })[DAY].sleep.factors, undefined);
+});

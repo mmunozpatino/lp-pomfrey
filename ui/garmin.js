@@ -53,14 +53,44 @@ function workoutOf(raw) {
 
 // ---------- Sueño y peso ----------
 
+const LEVELS = { EXCELLENT: 'great', GOOD: 'good', FAIR: 'fair', POOR: 'poor' };
+/**
+ * Qué influyó en el puntaje: [{ type, value, level, ideal: [desde, hasta], times }], en minutos (el estrés, de 0 a 100; el ideal de
+ * despierta, en veces). Lo que Garmin no manda, no está. null si no hay ninguna calificación ni rango.
+ */
+function factorsOf(raw, minutes) {
+  const scores = raw.sleepScores ?? {};
+  const inMinutes = (seconds) => (number(seconds) != null ? Math.round(seconds / 60) : null);
+  const factor = (type, value, item, ideal, extra = {}) => {
+    if (value == null) return null;
+    const [from, to] = [ideal(item?.optimalStart, 'start'), ideal(item?.optimalEnd, 'end')];
+    const level = LEVELS[item?.qualifierKey];
+    return { type, value, ...(level && { level }), ...(from != null && to > 0 && to >= from && { ideal: [from, to] }), ...extra };
+  };
+  const stage = (type, seconds, item) => factor(type, inMinutes(seconds), item, (share, side) =>
+    inMinutes(side === 'start' ? item?.idealStartInSeconds : item?.idealEndInSeconds) ?? (number(share) != null ? Math.round((minutes * share) / 100) : null));
+  const times = number(raw.awakeCount);
+  const stress = number(raw.avgSleepStress);
+  const found = [
+    factor('duration', minutes, scores.totalDuration, inMinutes),
+    factor('stress', stress != null && stress >= 0 ? Math.round(stress) : null, scores.stress, number),
+    stage('deep', raw.deepSleepSeconds, scores.deepPercentage),
+    stage('light', raw.lightSleepSeconds, scores.lightPercentage),
+    stage('rem', raw.remSleepSeconds, scores.remPercentage),
+    factor('awake', inMinutes(raw.awakeSleepSeconds), scores.awakeCount, number, times != null ? { times } : {}),
+  ].filter(Boolean);
+  return found.some((f) => f.level || f.ideal) ? found : null;
+}
+
 function sleepOf(raw) {
   const [start, end] = [localTime(raw.sleepStartTimestampLocal), localTime(raw.sleepEndTimestampLocal)];
   const minutes = Math.round((positive(raw.sleepTimeSeconds) ?? 0) / 60);
   if (!start || !end || !minutes) return null;
   const stages = [['deep', raw.deepSleepSeconds], ['light', raw.lightSleepSeconds], ['rem', raw.remSleepSeconds]].map(([type, s]) => [type, Math.round((positive(s) ?? 0) / 60)]).filter(([, m]) => m);
   const awake = Math.round((positive(raw.awakeSleepSeconds) ?? 0) / 60);
+  const factors = factorsOf(raw, minutes);
   // `loose`: se sabe cuánto hubo de cada etapa, pero no a qué hora.
-  return { start, end, minutes, stages: [...(stages.length ? stages : [['asleep', minutes]]), ...(awake ? [['awake', awake]] : [])], loose: true, score: whole(raw.sleepScores?.overall?.value), source: 'garmin' };
+  return { start, end, minutes, stages: [...(stages.length ? stages : [['asleep', minutes]]), ...(awake ? [['awake', awake]] : [])], loose: true, score: whole(raw.sleepScores?.overall?.value), ...(factors && { factors }), source: 'garmin' };
 }
 
 /** Los pesos vienen en gramos, aunque la documentación diga kilos: nadie pesa mil kilos. */
@@ -126,7 +156,7 @@ function joinSleep(hc, garmin) {
   const staged = hc.stages.some(([type]) => ['light', 'deep', 'rem'].includes(type));
   const same = Math.min(minuteOf(hc.end), minuteOf(garmin.end)) - Math.max(minuteOf(hc.start), minuteOf(garmin.start)) >= garmin.minutes / 2;
   if (!same) return hc.minutes >= garmin.minutes ? hc : garmin;
-  return staged ? { ...hc, score: garmin.score } : garmin;
+  return staged ? { ...hc, score: garmin.score, ...(garmin.factors && { factors: garmin.factors }) } : garmin;
 }
 
 function joinWorkouts(hc, garmin) {

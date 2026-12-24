@@ -124,7 +124,7 @@ button.card:active, .list-row:active, .event:active { background: var(--card2); 
 .workout-card { display: flex; align-items: center; gap: 14px; padding: 16px; min-height: 92px; }
 .workout-card strong { display: block; font-size: 19px; line-height: 1.2; } .workout-card .grow > span { display: block; margin-top: 3px; font-size: 14px; color: var(--muted); }
 .badge { flex: none; display: grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; background: var(--accent); color: #fff; }
-.sleep-card { padding: 16px; }
+.sleep-card { padding: 16px; } .sleep-card .legend + .sub { margin-top: 10px; }
 .sleep-top { display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; margin-bottom: 10px; } .sleep-top .label { display: block; }
 .sleep-top .pill { margin-bottom: 5px; }
 .chart { display: block; width: 100%; height: auto; }
@@ -146,6 +146,10 @@ button.card:active, .list-row:active, .event:active { background: var(--card2); 
 .range { position: relative; height: 10px; margin: 11px 0 9px; border-radius: 10px; background: var(--soft); } .range i { position: absolute; display: block; } .range-done, .range-usual { left: 0; top: 0; height: 100%; min-width: 10px; border-radius: 10px; } .range-usual { background: #5a35a8; }
 .range-goal { left: 84%; top: -4px; bottom: -4px; width: 3px; border-radius: 2px; background: var(--text); } .range-now { top: 50%; width: 17px; height: 17px; border: 4px solid var(--card); border-radius: 50%; background: var(--text); transform: translate(-50%, -50%); }
 .range-words { display: flex !important; flex-wrap: wrap; justify-content: space-between; gap: 0 12px; }
+.factor { padding: 13px 0; } .factor + .factor { border-top: 1px solid var(--soft); } .factors > .factor:last-child { padding-bottom: 0; } .range-ideal { top: 0; height: 100%; min-width: 6px; border-radius: 10px; background: #1f7257; }
+.factor-top { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; } .factor-top > span { display: flex; align-items: center; gap: 7px; font-size: 16px; font-weight: 600; } .factor-top i { width: 10px; height: 10px; border-radius: 3px; } .factor-top strong { font-size: 20px; letter-spacing: -.02em; }
+.factor-note { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 10px; font-size: 14px; color: var(--muted); } .factor .range { display: block; } .factor.great { --rate: #22d99a; } .factor.good { --rate: #b3dc5c; } .factor.fair { --rate: #e3bd68; } .factor.poor { --rate: #ff7680; } .factor .range-now { background: var(--rate, var(--text)); } .factor-note b { color: var(--rate); }
+.factor-key { display: flex; flex-wrap: wrap; gap: 4px 18px; margin-top: 6px; font-size: 14px; color: var(--muted); } .factor-key span { display: flex; align-items: center; gap: 7px; } .key-ideal { width: 26px; height: 10px; border-radius: 10px; background: #1f7257; } .key-now { width: 10px; height: 10px; border-radius: 50%; background: var(--text); }
 .ring { display: block; flex: none; width: 104px; height: 104px; } .ring circle { fill: none; stroke-width: 9; } .ring-track { stroke: var(--soft); } .ring-done { stroke-linecap: round; } .ring text { font-family: Onest, sans-serif; } .ring-value { fill: var(--text); font-weight: 750; letter-spacing: -.02em; } .ring-percent { fill: var(--muted); font-weight: 600; }
 .ring-card { padding: 16px; min-width: 0; } .ring-card.is-square { display: flex; flex-direction: column; } .ring-card.is-square .ring { margin: 8px auto 10px; } .ring-card.is-square .tile-note { display: block; margin-top: auto; text-align: center; }
 .ring-card.is-wide, .ring-card.is-big { display: flex; align-items: center; gap: 16px; } .ring-card.is-big .ring { width: 126px; height: 126px; } .ring-card .grow > * { display: block; } .ring-card .grow strong { font-size: 18px; line-height: 1.25; } .ring-card .score { align-self: flex-start; } .ring-card.is-big .tile-note, .number-card.is-big .tile-note { font-size: 14px; }

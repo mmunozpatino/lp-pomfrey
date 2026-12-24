@@ -10,7 +10,9 @@ const uid = session.mode === 'account' ? session.user.uid : null;
 const KEY = uid && `lp-pomfrey:garmin:${uid}`;
 const native = () => Boolean(window.Capacitor?.isNativePlatform?.());
 const call = (method, options = {}) => window.Capacitor.nativePromise('LpGarmin', method, { uid, ...options });
-const fresh = () => ({ connected: false, days: {}, done: null, last: null, at: null });
+// Al sumar un dato nuevo de Garmin, subir este número: vuelve a leer todo una vez, sin borrar lo que ya se ve.
+const VERSION = 2;
+const fresh = () => ({ version: VERSION, connected: false, days: {}, done: null, last: null, at: null });
 
 let saved = fresh();
 let running = null;
@@ -90,7 +92,7 @@ export async function startGarmin() {
   if (!KEY) return;
   try {
     const found = JSON.parse(window.localStorage.getItem(KEY));
-    if (found?.days && typeof found.days === 'object') saved = { ...fresh(), ...found };
+    if (found?.days && typeof found.days === 'object') saved = { ...fresh(), ...found, ...(found.version !== VERSION && { version: VERSION, done: null, last: null, at: null }) };
   } catch {
     // Datos rotos: se vuelven a leer.
   }
