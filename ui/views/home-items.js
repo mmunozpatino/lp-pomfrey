@@ -1,11 +1,11 @@
-// Los datos que se pueden poner en Hoy, cada uno en sus tres tamaños. Hoy y su modo de edición dibujan con lo mismo.
+// Los datos que se pueden poner en Hoy, cada uno en sus tres tamaños y estilos. Hoy y su modo de edición dibujan con lo mismo.
 import { store } from '../app-store.js';
 import { el, go, icon } from '../dom.js';
-import { miniBars, routeMap, sparkline } from '../charts.js';
-import { HOME_ITEMS } from '../home.js';
+import { miniBars, progressRing, routeMap, sparkline } from '../charts.js';
+import { HOME_ITEMS, STYLES } from '../home.js';
 import { isRead } from '../source.js';
 import { addDays, dayKcal, dayMove, dec, goalText, hm, lastDays, num, relativeDay, timeOf, trend, weekStart, weekdayLetter, workoutName } from '../health.js';
-import { sleepCard, workoutText, workoutTitle } from './today.js';
+import { sleepCard, sleepScore, workoutText, workoutTitle } from './today.js';
 
 const TONES = { ok: 'text-ok', open: 'text-low', miss: 'text-out', none: 'text-muted' };
 const PILLS = { ok: 'ok', open: 'low', miss: 'out' };
@@ -24,7 +24,8 @@ export const BODY = {
 };
 
 /**
- * Lo que hay para mostrar: { label, value, note, state, tiny, chart(shape, texto), open, has }. has: si vale la pena verlo (lo que
+ * Lo que hay para mostrar: { label, value, note, sub, state, tiny, chart(shape, texto), ring, open, has }. ring: { share, percent, color },
+ * cuánto va del objetivo, solo en lo que tiene uno (o un máximo). sub: de cuánto es el objetivo. has: si vale la pena verlo (lo que
  * solo da el reloj no se muestra si no llegó nada en la semana).
  */
 const READ = {
@@ -37,6 +38,7 @@ const READ = {
     return {
       label: short ?? HOME_ITEMS[id], value: status.value == null ? '–' : text(status.value), note: late ? 'Todavía no llegó' : status.text, state: status.state,
       tiny: goal === 'sleep' ? lower(late ? 'Todavía no llegó' : status.text) : `de ${text(status.target)}`, open: history(tab), has: true,
+      sub: `de ${text(status.target)}`, ring: ringOf(status.value, status.target, color), score: goal === 'sleep' ? store.day(key).sleep?.score : null,
       chart: (shape, label) => miniBars(week(key).map(valueOf), status.target, color, label, shape),
     };
   },
@@ -46,12 +48,16 @@ const READ = {
     const { body } = store.day(key);
     const now = days.at(-1);
     const goal = id === 'agua' && now ? body.waterGoal : 0;
+    // Si hoy todavía no llegó, el círculo va vacío: el objetivo es el del último día con datos.
+    const target = id === 'agua' ? week(key).findLast((d) => d.body?.waterGoal)?.body.waterGoal : 0;
     const extra = now ? note(body) : 'sin datos hoy';
     const known = days.filter((v) => v != null);
     return {
       label, value: now ? show(body) : '–', tiny: extra, has: known.length > 0,
       state: goal ? (now >= goal ? 'ok' : 'open') : 'none',
       note: goal ? (now >= goal ? 'Cumplido' : `Faltan ${dec((goal - now) / 1000)} l`) : extra.charAt(0).toUpperCase() + extra.slice(1),
+      sub: target ? `de ${dec(target / 1000)} l` : null,
+      ring: target ? ringOf(now, target, goal && now >= goal ? 'var(--ok)' : 'var(--accent)') : id === 'battery' ? { ...ringOf(now, 100, 'var(--accent)'), percent: '' } : null,
       ends: id !== 'agua' && ['Hace una semana', 'Hoy'],
       chart: (shape, text) => (id === 'agua' ? miniBars(days, goal, goal && now >= goal ? 'var(--ok)' : 'var(--accent)', text, shape) : sparkline(known, text, shape)),
     };
@@ -72,6 +78,7 @@ const READ = {
     const ok = target && done >= target;
     return { label: 'Fuerza', value: target ? `${done} de ${target} ${target === 1 ? 'día' : 'días'}` : `${done} ${done === 1 ? 'día' : 'días'}`, small: target ? `${done} de ${target}` : String(done), tiny: 'esta semana',
       note: ok ? 'Cumplido' : target ? `${target - done === 1 ? 'Falta' : 'Faltan'} ${target - done}` : 'Esta semana', state: ok ? 'ok' : target ? 'open' : 'none', open: history('actividad'), has: true,
+      sub: target ? 'esta semana' : null, ring: target ? ringOf(done, target, ok ? 'var(--ok)' : 'var(--accent)') : null,
       chart: (shape, text) => miniBars(week(key).map(hit), 0, ok ? 'var(--ok)' : 'var(--accent)', text, shape) };
   },
   ultimo() {
@@ -86,9 +93,17 @@ const READ = {
       chart: (shape, text) => miniBars([...Array(Math.max(0, 7 - same.length)).fill(null), ...same.slice(-7).map(measure)], 0, 'var(--accent)', text, shape) };
   },
 };
+const ringOf = (value, target, color) => ({ share: (value ?? 0) / target, percent: value == null ? '' : `${Math.floor((value / target) * 100)} %`, color });
 const week = (key) => lastDays(key, 7).map((k) => store.day(k));
 const readerOf = (id) => (id in BODY ? 'body' : READ[id] ? id : 'goal');
 export const homeItem = (id, key) => READ[readerOf(id)](id, key);
+
+/** Los estilos que tiene un dato en ese tamaño, con su nombre: [[estilo, nombre]]. Sin objetivo no hay círculo. */
+export function stylesFor(id, size, key) {
+  if (size === 'small') return [];
+  const chart = size === 'big' && id === 'ultimo' ? 'Detalle' : size === 'big' && id === 'sueno' ? 'Etapas' : homeItem(id, key).ends ? 'Curva' : STYLES.bars;
+  return [['bars', chart], ['number', STYLES.number], ...(homeItem(id, key).ring ? [['ring', STYLES.ring]] : [])];
+}
 
 const box = (cls, open, ...children) => (open ? el('button', { type: 'button', class: cls, onclick: open }, children) : el('div', { class: cls }, children));
 
@@ -104,12 +119,29 @@ function workoutCard({ last, open }, key, editing) {
   return el('div', { class: 'stack-tight' }, card, el('button', { type: 'button', class: 'link more', onclick: history('actividad') }, `+${more} más`));
 }
 
+const noteOf = (item) => item.note && el('span', { class: `tile-note ${TONES[item.state]}` }, item.note);
+
+/** Solo el número, bien grande, y abajo de cuánto es y cómo va. */
+const numberCard = (item, shape, open) => box(`card number-card is-${shape}`, open,
+  el('span', { class: 'card-top' }, el('span', { class: 'label' }, item.label), item.score && sleepScore(item.score)),
+  el('strong', {}, (shape === 'square' && item.small) || item.value), item.sub && el('span', { class: 'sub' }, item.sub), noteOf(item));
+
+/** El círculo con lo de hoy. En un cuadrado, la aclaración va abajo; en los otros, al costado. */
+function ringCard(item, shape, open) {
+  const { share, percent, color } = item.ring;
+  const ring = progressRing(share, item.small ?? item.value, percent, color, [`${item.label}: ${item.value}`, item.sub, percent].filter(Boolean).join(', '));
+  if (shape === 'square') return box('card ring-card is-square', open, el('span', { class: 'card-top' }, el('span', { class: 'label' }, item.label), item.score && sleepScore(item.score)), ring, noteOf(item));
+  return box(`card ring-card is-${shape}`, open, ring, el('span', { class: 'grow' }, el('strong', {}, item.label), item.sub && el('span', { class: 'sub' }, item.sub), noteOf(item)), item.score && sleepScore(item.score));
+}
+
 /** Un dato dibujado. shape: 'big', 'square', 'wide' (cuadrado estirado) o 'small'. Con `pick`, tocarlo hace eso (al editar). */
-export function drawItem(id, shape, key, pick = null) {
+export function drawItem({ id, style }, shape, key, pick = null) {
   const item = homeItem(id, key);
   const open = pick ?? item.open;
   const label = `${HOME_ITEMS[id]} de los últimos ${id === 'peso' ? '30 días' : '7 días'}`;
   if (shape === 'small') return box('cell', open, el('strong', {}, item.small ?? item.value), el('b', {}, item.short ?? item.label), item.tiny && el('span', {}, item.tiny));
+  if (style === 'number') return numberCard(item, shape, open);
+  if (style === 'ring' && item.ring) return ringCard(item, shape, open);
   if (shape === 'big' && id === 'ultimo') return workoutCard({ ...item, open }, key, Boolean(pick));
   if (shape === 'big' && id === 'sueno') {
     const { sleep } = store.day(key);
@@ -123,5 +155,5 @@ export function drawItem(id, shape, key, pick = null) {
       item.ends ? el('span', { class: 'chart-ends' }, item.ends.map((text) => el('span', {}, text)))
         : el('span', { class: 'week-ends' }, lastDays(key, 7).map((k) => el('span', {}, k === key ? 'Hoy' : weekdayLetter(k)))));
   }
-  return box('card tile', open, el('span', { class: 'label' }, item.label), el('strong', {}, item.value), el('span', { class: `tile-note ${TONES[item.state]}` }, item.note), item.chart(shape, label));
+  return box('card tile', open, el('span', { class: 'card-top' }, el('span', { class: 'label' }, item.label), item.score && sleepScore(item.score)), el('strong', {}, item.value), el('span', { class: `tile-note ${TONES[item.state]}` }, item.note), item.chart(shape, label));
 }

@@ -102,3 +102,7 @@ test('sin registrar comidas son tres objetivos y cumplirlos todos tiene el color
   assert.deepEqual([0, 1, 2, 3].map((n) => h.metLevel(n, 3)), [0, 1, 3, 4]);
   assert.deepEqual([0, 1, 2, 3, 4].map((n) => h.metLevel(n)), [0, 1, 2, 3, 4]);
 });
+
+test('el puntaje del sueño, con los cortes de Garmin', () => {
+  assert.deepEqual([100, 90, 89, 80, 79, 60, 59, 0].map((n) => h.sleepScoreLevel(n).level), ['great', 'great', 'good', 'good', 'fair', 'fair', 'poor', 'poor']);
+});
