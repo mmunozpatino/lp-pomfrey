@@ -10,6 +10,11 @@ export const HOME_ITEMS = {
 /** Grande: todo el ancho, con su gráfico. Cuadrado: el número y el objetivo. Chico: solo el número. */
 export const SIZES = { big: 'Grande', square: 'Cuadrado', small: 'Chico' };
 
+/** Cómo se dibuja un dato Grande o Cuadrado. Barras es el de fábrica y no se guarda; en Chico siempre es solo el número. */
+export const STYLES = { bars: 'Barras', number: 'Número', ring: 'Círculo' };
+export const styleOf = (item) => item.style ?? 'bars';
+const withStyle = (item, style) => ({ id: item.id, size: item.size, ...(style !== 'bars' && Object.hasOwn(STYLES, style) ? { style } : {}) });
+
 const list = (text) => text.split(' ').map((part) => { const [id, size] = part.split(':'); return { id, size }; });
 /** El orden de fábrica. La fuerza está solo si tiene objetivo. */
 export const originalHome = (strength) => list(`ultimo:big sueno:big pasos:square calorias:square ejercicio:square peso:square battery:small estres:small reposo:small variabilidad:small oxigeno:small agua:small${strength ? ' fuerza:square' : ''}`);
@@ -18,9 +23,9 @@ export const originalHome = (strength) => list(`ultimo:big sueno:big pasos:squar
 export function cleanHome(saved) {
   if (!Array.isArray(saved)) return null;
   const seen = new Set();
-  return saved.filter((item) => item && Object.hasOwn(HOME_ITEMS, item.id) && Object.hasOwn(SIZES, item.size) && !seen.has(item.id) && seen.add(item.id)).map(({ id, size }) => ({ id, size }));
+  return saved.filter((item) => item && Object.hasOwn(HOME_ITEMS, item.id) && Object.hasOwn(SIZES, item.size) && !seen.has(item.id) && seen.add(item.id)).map((item) => withStyle(item, item.style));
 }
-export const sameHome = (a, b) => a.length === b.length && a.every((item, i) => item.id === b[i].id && item.size === b[i].size);
+export const sameHome = (a, b) => a.length === b.length && a.every((item, i) => item.id === b[i].id && item.size === b[i].size && styleOf(item) === styleOf(b[i]));
 
 /**
  * Los renglones de la pantalla: los chicos seguidos comparten una tarjeta, los cuadrados van de a dos y el que queda solo
@@ -50,7 +55,8 @@ export function moveItem(items, id, to) {
   rest.splice(Math.min(rest.length, Math.max(0, to)), 0, item);
   return rest;
 }
-export const resizeItem = (items, id, size) => items.map((item) => (item.id === id ? { id, size } : item));
+export const resizeItem = (items, id, size) => items.map((item) => (item.id === id ? { ...item, size } : item));
+export const restyleItem = (items, id, style) => items.map((item) => (item.id === id ? withStyle(item, style) : item));
 export const hideItem = (items, id) => items.filter((item) => item.id !== id);
 export const addItem = (items, id, size = 'square') => [...hideItem(items, id), { id, size }];
 export const hiddenItems = (items, food = true) => Object.keys(HOME_ITEMS).filter((id) => (food || id !== FOOD) && !items.some((item) => item.id === id));

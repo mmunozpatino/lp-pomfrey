@@ -138,6 +138,12 @@ export function goalStatus(day, goals, phase = 'past', food = true) {
     return result(today ? 'open' : 'miss', `${today ? 'Faltan' : 'Faltaron'} ${num(missing)}`);
   });
 }
+/** Qué tan bueno es el puntaje del sueño de Garmin (0 a 100), con los cortes de Garmin. */
+export function sleepScoreLevel(score) {
+  if (score >= 90) return { level: 'great', text: 'Excelente' };
+  if (score >= 80) return { level: 'good', text: 'Bueno' };
+  return score >= 60 ? { level: 'fair', text: 'Regular' } : { level: 'poor', text: 'Malo' };
+}
 export const metCount = (status) => status.filter((s) => s.state === 'ok').length;
 /** El color de un día, de 0 a 4: cumplir todos es siempre el 4, sean cuatro objetivos o tres. */
 export const metLevel = (met, count = GOALS.length) => Math.round((met / count) * 4);

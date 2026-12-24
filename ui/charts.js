@@ -41,6 +41,17 @@ export function miniBars(values, target, color, label, shape = 'square') {
     target ? svg('line', { x1: 0, x2: width, y1: y, y2: y, class: 'goal-line' }) : null);
 }
 
+/** Cuánto va del total: un círculo con el valor adentro. share: 0 a 1 (más que eso es el círculo entero). */
+export function progressRing(share, value, percent, color, label) {
+  const done = Math.min(1, Math.max(0, share));
+  const size = Math.min(23, 118 / Math.max(1, value.length));
+  return svg('svg', { viewBox: '0 0 100 100', class: 'ring', role: 'img', 'aria-label': label },
+    svg('circle', { cx: 50, cy: 50, r: 44, class: 'ring-track' }),
+    done > 0 && svg('circle', { cx: 50, cy: 50, r: 44, pathLength: 100, 'stroke-dasharray': `${(done * 100).toFixed(1)} 200`, transform: 'rotate(-90 50 50)', class: 'ring-done', stroke: color }),
+    svg('text', { x: 50, y: percent ? 53 : 50 + size * 0.35, 'text-anchor': 'middle', 'font-size': size.toFixed(1), class: 'ring-value' }, value),
+    percent && svg('text', { x: 50, y: 70, 'text-anchor': 'middle', 'font-size': 12.5, class: 'ring-percent' }, percent));
+}
+
 export function sparkline(values, label, shape = 'square') {
   const [width, height] = MINI[shape];
   if (values.length < 2) return svg('svg', { viewBox: `0 0 ${width} ${height}`, class: 'chart mini', 'aria-hidden': 'true' });
