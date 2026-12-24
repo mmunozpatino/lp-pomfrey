@@ -47,7 +47,7 @@ strong, b { font-weight: 700; }
 .nav-tabs { flex: 1; min-width: 0; display: flex; gap: 2px; padding: 5px; border: 1px solid #3a3a4b; border-radius: 34px; background: #22222f; box-shadow: 0 10px 30px rgb(0 0 0 / .55); pointer-events: auto; }
 .nav-tabs button { flex: 1 1 0; min-width: 0; display: flex; align-items: center; justify-content: center; gap: 9px; height: 56px; border-radius: 28px; font-size: 16px; font-weight: 700; white-space: nowrap; }
 .nav-tabs span { display: none; }
-#nav .nav-tabs [aria-current] { flex: 0 0 auto; min-width: 46%; padding: 0 16px; background: var(--accent-text); color: #1a0b38; }
+#nav .nav-tabs [aria-current] { flex: 0 0 auto; min-width: 46%; padding: 0 16px; background: var(--accent); color: #fff; }
 .nav-tabs [aria-current] span { display: inline; }
 #nav [data-tab="food"] { flex: none; display: grid; place-items: center; width: 68px; height: 68px; border-radius: 50%; background: var(--accent); color: #fff; box-shadow: 0 10px 30px rgb(0 0 0 / .55); }
 
