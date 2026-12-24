@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { FOODS, PLATES, foodById, parseMeal, plateMeal, searchFoods, titleOf } from '../ui/foods.js';
+import { FOODS, PLATES, RECIPES, USDA, foodById, itemOf, parseMeal, plateMeal, searchFoods, sourceOf, sourceText, titleOf } from '../ui/foods.js';
 
 const read = (text) => parseMeal(text).items.map((item) => `${item.id} ${item.g}`);
 
@@ -35,4 +35,16 @@ test('entender lo escrito', () => {
 test('nombre de la comida', () => {
   const items = ['pollo', 'arroz', 'ensalada', 'aceite'].map((id) => ({ ...foodById(id) }));
   assert.equal(titleOf(items), 'Pollo a la plancha, arroz blanco y ensalada');
+});
+
+test('cada comida dice de dónde salen sus calorías', () => {
+  const ids = FOODS.map((f) => f.id);
+  for (const id of [...Object.keys(USDA), ...Object.keys(RECIPES)]) assert.ok(ids.includes(id), id);
+  assert.deepEqual(Object.keys(RECIPES).filter((id) => id in USDA), []);
+  assert.deepEqual(FOODS.filter((f) => sourceOf(f) === 'aprox').map((f) => f.id), ['milasoja', 'mate']);
+  const text = sourceText(['pollo', 'milanesa', 'mate'].map((id) => itemOf(foodById(id))));
+  assert.equal(text, 'Calorías según USDA, la base de alimentos de Estados Unidos. Calculado con una receta típica: milanesa de carne. Aproximado, sin fuente oficial: mate.');
+  assert.equal(sourceText([itemOf(foodById('mate'))]), 'Aproximado, sin fuente oficial: mate.');
+  // Una comida guardada con los valores de antes, o que no salió de la lista, no dice una fuente que no es.
+  assert.equal(sourceText([{ ...itemOf(foodById('pan')), k: 1 }, { id: 'propia', name: 'Guiso', k: 200 }]), '');
 });

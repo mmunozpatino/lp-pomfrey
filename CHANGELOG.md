@@ -3,6 +3,21 @@
 Lo escribe el workflow al publicar cada versión (`scripts/changelog.mjs --md`): no se edita a mano.
 Cada cambio sale del mensaje del commit (o del PR, al mergearlo con squash).
 
+## 0.1.7 (2026-12-24)
+
+- Los números de Hoy ahora muestran tu rango
+
+  En Hoy, las tarjetas con el estilo Número tienen un diseño nuevo, con una barra abajo:
+
+  - En los datos con objetivo, como los pasos o las calorías, muestra cuánto llevás y dónde está la meta.
+  - En el sueño, el peso y los datos del reloj, muestra si hoy estás en lo habitual para vos, por encima o por debajo. Se calcula con tus días anteriores y aparece cuando hay suficientes.
+
+- Cargar una comida con una foto o con su código de barras
+
+  Al sacarle una foto al plato, Gemini, la inteligencia artificial de Google, estima qué hay y cuánto, y después corregís lo que haga falta. Se conecta en Ajustes, en Fotos de comida, con una clave gratis de Google que creás una sola vez. Ahí también dice qué se manda y qué puede hacer Google con la foto.
+
+  El lector de códigos de barras ahora lee productos de verdad y busca sus calorías en Open Food Facts. Si el producto no está, lo podés cargar a mano. También se pueden escribir los números del código.
+
 ## 0.1.6 (2026-12-24)
 
 - Tres estilos para los datos de Hoy y el puntaje del sueño en color

@@ -1,82 +1,107 @@
-// Comidas y cuánto aportan cada 100 g (valores típicos, redondeados): k kcal, p proteínas, c carbohidratos, f grasas.
+// Comidas y cuánto aportan cada 100 g (ver USDA y RECIPES, abajo): k kcal, p proteínas, c carbohidratos, f grasas.
 // unit: cuánto pesa una porción o unidad; step: de a cuántos gramos suma el botón +.
 
 const F = (id, name, k, p, c, f, unit, step, words = '') => ({ id, name, k, p, c, f, unit, step, words });
 
 export const FOODS = [
   F('pollo', 'Pollo a la plancha', 165, 31, 0, 3.6, 150, 25, 'pechuga suprema'),
-  F('milanesa', 'Milanesa de carne', 260, 20, 14, 14, 150, 25, 'mila ternera'),
-  F('milapollo', 'Milanesa de pollo', 235, 21, 14, 11, 150, 25, 'mila suprema'),
+  F('milanesa', 'Milanesa de carne', 275, 22.5, 14.5, 13.5, 150, 25, 'mila ternera'),
+  F('milapollo', 'Milanesa de pollo', 263, 22.2, 14.5, 12.3, 150, 25, 'mila suprema'),
   F('milasoja', 'Milanesa de soja', 200, 15, 18, 8, 100, 25, 'mila'),
-  F('bife', 'Bife de carne', 220, 28, 0, 12, 180, 25, 'churrasco asado vacio carne lomo'),
-  F('hamburguesa', 'Hamburguesa', 250, 17, 2, 19, 110, 25, 'paty medallon'),
-  F('merluza', 'Merluza al horno', 95, 19, 0, 2, 180, 25, 'pescado filet'),
-  F('salmon', 'Salmón', 206, 22, 0, 12, 150, 25, 'pescado'),
-  F('atun', 'Atún al natural', 116, 26, 0, 1, 100, 25, 'lata'),
-  F('huevo', 'Huevo', 150, 13, 1, 10, 50, 50, 'duro revuelto frito huevos'),
-  F('jamon', 'Jamón cocido', 115, 18, 2, 4, 30, 15, 'fiambre'),
-  F('arroz', 'Arroz blanco', 130, 2.7, 28, 0.3, 150, 25, ''),
-  F('fideos', 'Fideos', 155, 5.8, 30, 1, 200, 25, 'pasta tallarines spaghetti'),
-  F('ravioles', 'Ravioles', 180, 8, 27, 4.5, 220, 25, 'pasta sorrentinos'),
-  F('noquis', 'Ñoquis', 150, 4, 31, 1, 220, 25, 'pasta'),
-  F('pure', 'Puré de papa', 105, 2, 16, 4, 180, 25, 'papas'),
-  F('papa', 'Papa al horno', 95, 2.5, 21, 0.2, 180, 25, 'papas hervida'),
-  F('fritas', 'Papas fritas', 310, 3.5, 41, 15, 120, 25, 'papa'),
-  F('batata', 'Batata al horno', 90, 2, 21, 0.2, 150, 25, ''),
-  F('lentejas', 'Lentejas', 116, 9, 20, 0.4, 200, 25, 'guiso legumbres'),
-  F('garbanzos', 'Garbanzos', 164, 9, 27, 2.6, 150, 25, 'legumbres'),
-  F('pizza', 'Pizza de muzzarella', 265, 11, 32, 10, 120, 60, 'porcion mozzarella'),
-  F('empanada', 'Empanada de carne', 270, 11, 27, 13, 85, 85, 'empanadas'),
-  F('tarta', 'Tarta de verdura', 190, 7, 17, 11, 180, 30, 'acelga espinaca zapallitos'),
-  F('wok', 'Wok de pollo y verduras', 125, 11, 11, 4, 320, 40, 'salteado'),
-  F('sopa', 'Sopa de verduras', 40, 1.5, 7, 0.8, 300, 50, 'caldo'),
-  F('ensalada', 'Ensalada', 20, 1, 4, 0.2, 100, 25, 'mixta lechuga tomate verde'),
-  F('verduras', 'Verduras al horno', 75, 2, 11, 3, 200, 25, 'calabaza zapallo zapallito berenjena'),
-  F('brocoli', 'Brócoli', 35, 2.8, 7, 0.4, 120, 20, ''),
-  F('zanahoria', 'Zanahoria', 41, 1, 10, 0.2, 80, 20, ''),
+  F('bife', 'Bife de carne', 202, 27.6, 0, 9.3, 180, 25, 'churrasco asado vacio carne lomo'),
+  F('hamburguesa', 'Hamburguesa', 272, 25.4, 0, 18.2, 110, 25, 'paty medallon'),
+  F('merluza', 'Merluza al horno', 116, 23.5, 0, 1.7, 180, 25, 'pescado filet'),
+  F('salmon', 'Salmón', 206, 22.1, 0, 12.3, 150, 25, 'pescado'),
+  F('atun', 'Atún al natural', 116, 25.5, 0, 0.8, 100, 25, 'lata'),
+  F('huevo', 'Huevo', 155, 12.6, 1.1, 10.6, 50, 50, 'duro revuelto frito huevos'),
+  F('jamon', 'Jamón cocido', 107, 16.9, 0.7, 4, 30, 15, 'fiambre'),
+  F('arroz', 'Arroz blanco', 129, 2.7, 28, 0.3, 150, 25, ''),
+  F('fideos', 'Fideos', 157, 5.8, 30.7, 0.9, 200, 25, 'pasta tallarines spaghetti'),
+  F('ravioles', 'Ravioles', 173, 7.4, 21.7, 6.2, 220, 25, 'pasta sorrentinos'),
+  F('noquis', 'Ñoquis', 135, 2.4, 17.2, 6.3, 220, 25, 'pasta'),
+  F('pure', 'Puré de papa', 114, 2.1, 17.6, 4.1, 180, 25, 'papas'),
+  F('papa', 'Papa al horno', 93, 1.9, 21.4, 0.1, 180, 25, 'papas hervida'),
+  F('fritas', 'Papas fritas', 289, 3.5, 37.2, 14, 120, 25, 'papa'),
+  F('batata', 'Batata al horno', 82, 1.6, 18, 0.4, 150, 25, ''),
+  F('lentejas', 'Lentejas', 116, 9, 20.1, 0.4, 200, 25, 'guiso legumbres'),
+  F('garbanzos', 'Garbanzos', 164, 8.9, 27.4, 2.6, 150, 25, 'legumbres'),
+  F('pizza', 'Pizza de muzzarella', 266, 11.4, 33.3, 9.7, 120, 60, 'porcion mozzarella'),
+  F('empanada', 'Empanada de carne', 333, 12.1, 27.4, 19.2, 85, 85, 'empanadas'),
+  F('tarta', 'Tarta de verdura', 211, 7, 17.8, 12.8, 180, 30, 'acelga espinaca zapallitos'),
+  F('wok', 'Wok de pollo y verduras', 95, 8.2, 5.4, 4.6, 320, 40, 'salteado'),
+  F('sopa', 'Sopa de verduras', 27, 0.8, 5.1, 0.5, 300, 50, 'caldo'),
+  F('ensalada', 'Ensalada', 24, 1.1, 4.6, 0.2, 100, 25, 'mixta lechuga tomate verde'),
+  F('verduras', 'Verduras al horno', 72, 0.9, 10.1, 3.9, 200, 25, 'calabaza zapallo zapallito berenjena'),
+  F('brocoli', 'Brócoli', 41, 2.7, 6.5, 0.3, 120, 20, ''),
+  F('zanahoria', 'Zanahoria', 41, 0.9, 9.6, 0.2, 80, 20, ''),
   F('tomate', 'Tomate', 18, 0.9, 3.9, 0.2, 120, 20, ''),
-  F('palta', 'Palta', 160, 2, 9, 15, 60, 15, 'aguacate guacamole'),
+  F('palta', 'Palta', 160, 2, 8.5, 14.7, 60, 15, 'aguacate guacamole'),
   F('aceite', 'Aceite de oliva', 884, 0, 0, 100, 10, 5, ''),
-  F('tuco', 'Salsa de tomate', 55, 1.5, 8, 2, 80, 20, 'tuco fileto'),
-  F('crema', 'Salsa de crema', 220, 3, 5, 21, 60, 15, 'blanca'),
-  F('mayonesa', 'Mayonesa', 680, 1, 1.5, 75, 12, 6, ''),
-  F('pan', 'Pan', 265, 9, 50, 3, 50, 25, 'frances pancito'),
-  F('tostada', 'Tostadas integrales', 250, 11, 43, 4, 30, 30, 'tostada pan'),
-  F('medialuna', 'Medialuna', 370, 7, 45, 18, 45, 45, 'medialunas factura facturas croissant'),
-  F('galletitas', 'Galletitas de agua', 430, 10, 70, 12, 30, 10, 'galletas'),
-  F('dulces', 'Galletitas dulces', 470, 6, 68, 19, 30, 10, 'galletas'),
-  F('alfajor', 'Alfajor de chocolate', 410, 5, 62, 16, 55, 55, 'alfajores'),
-  F('chocolate', 'Chocolate', 540, 6, 58, 31, 25, 5, ''),
-  F('helado', 'Helado', 205, 3.5, 24, 11, 100, 25, ''),
-  F('ddl', 'Dulce de leche', 315, 6, 55, 7, 20, 10, ''),
-  F('mermelada', 'Mermelada', 250, 0.5, 62, 0.1, 20, 10, 'dulce'),
-  F('queso', 'Queso cremoso', 300, 20, 2, 24, 30, 10, 'fresco port salut muzzarella'),
-  F('untable', 'Queso untable', 180, 6, 5, 15, 25, 10, 'crema blanco'),
-  F('manteca', 'Manteca', 720, 1, 0, 81, 10, 5, 'mantequilla'),
-  F('cafeleche', 'Café con leche', 38, 2, 3.3, 1.9, 250, 50, 'cortado latte'),
-  F('cafe', 'Café', 2, 0.1, 0, 0, 200, 50, 'negro expreso'),
-  F('te', 'Té', 1, 0, 0.2, 0, 200, 50, ''),
+  F('tuco', 'Salsa de tomate', 51, 1.4, 8.1, 1.5, 80, 20, 'tuco fileto'),
+  F('crema', 'Salsa de crema', 150, 2.1, 1.8, 15, 60, 15, 'blanca'),
+  F('mayonesa', 'Mayonesa', 680, 1, 0.6, 74.8, 12, 6, ''),
+  F('pan', 'Pan', 272, 10.8, 51.9, 2.4, 50, 25, 'frances pancito'),
+  F('tostada', 'Tostadas integrales', 279, 13.5, 47.4, 3.9, 30, 30, 'tostada pan'),
+  F('medialuna', 'Medialuna', 406, 8.2, 45.8, 21, 45, 45, 'medialunas factura facturas croissant'),
+  F('galletitas', 'Galletitas de agua', 418, 9.5, 74, 8.6, 30, 10, 'galletas'),
+  F('dulces', 'Galletitas dulces', 464, 5.3, 67.3, 19.6, 30, 10, 'galletas'),
+  F('alfajor', 'Alfajor de chocolate', 430, 6.2, 62.2, 17.5, 55, 55, 'alfajores'),
+  F('chocolate', 'Chocolate', 535, 7.7, 59.4, 29.7, 25, 5, ''),
+  F('helado', 'Helado', 207, 3.5, 23.6, 11, 100, 25, ''),
+  F('ddl', 'Dulce de leche', 315, 6.8, 55.4, 7.3, 20, 10, ''),
+  F('mermelada', 'Mermelada', 278, 0.4, 68.9, 0.1, 20, 10, 'dulce'),
+  F('queso', 'Queso cremoso', 299, 18.1, 3, 23.8, 30, 10, 'fresco port salut muzzarella'),
+  F('untable', 'Queso untable', 264, 9.1, 5.6, 22.7, 25, 10, 'crema blanco'),
+  F('manteca', 'Manteca', 717, 0.8, 0.1, 81.1, 10, 5, 'mantequilla'),
+  F('cafeleche', 'Café con leche', 43, 2.8, 4.3, 1.6, 250, 50, 'cortado latte'),
+  F('cafe', 'Café', 1, 0.1, 0, 0, 200, 50, 'negro expreso'),
+  F('te', 'Té', 1, 0, 0.3, 0, 200, 50, ''),
   F('mate', 'Mate', 3, 0.1, 0.5, 0, 500, 100, 'amargo'),
-  F('leche', 'Leche', 48, 3.2, 4.8, 1.8, 200, 50, 'descremada'),
-  F('yogur', 'Yogur natural', 62, 4, 5, 3, 170, 25, 'yogurt'),
-  F('granola', 'Granola', 440, 10, 62, 16, 30, 10, 'cereales'),
-  F('avena', 'Avena', 380, 13, 67, 7, 40, 10, 'porridge'),
-  F('banana', 'Banana', 89, 1.1, 23, 0.3, 120, 60, 'platano'),
-  F('manzana', 'Manzana', 52, 0.3, 14, 0.2, 170, 85, ''),
-  F('naranja', 'Naranja', 47, 0.9, 12, 0.1, 160, 80, 'mandarina'),
-  F('frutillas', 'Frutillas', 32, 0.7, 8, 0.3, 120, 30, 'frutilla fresas'),
-  F('frutas', 'Ensalada de frutas', 55, 0.7, 13, 0.2, 180, 30, 'fruta'),
-  F('nueces', 'Nueces', 650, 15, 14, 62, 20, 5, 'frutos secos almendras mani'),
-  F('jugo', 'Jugo de naranja', 45, 0.7, 10, 0.2, 200, 50, 'exprimido'),
-  F('gaseosa', 'Gaseosa', 42, 0, 10.6, 0, 250, 50, 'coca'),
-  F('vino', 'Vino', 83, 0.1, 2.6, 0, 150, 50, 'copa'),
-  F('cerveza', 'Cerveza', 43, 0.5, 3.6, 0, 330, 110, 'birra pinta'),
-  F('sandwich', 'Sándwich de jamón y queso', 255, 13, 27, 10, 130, 65, 'sanguche tostado'),
-  F('tarta-jyq', 'Tarta de jamón y queso', 270, 11, 21, 16, 160, 30, ''),
-  F('tortilla', 'Tortilla de papas', 160, 6, 15, 8.5, 160, 40, 'omelette'),
-  F('tofu', 'Tofu', 120, 13, 2, 7, 120, 20, ''),
+  F('leche', 'Leche', 50, 3.4, 4.9, 1.9, 200, 50, 'descremada'),
+  F('yogur', 'Yogur natural', 61, 3.5, 4.7, 3.2, 170, 25, 'yogurt'),
+  F('granola', 'Granola', 420, 9.8, 67.3, 13, 30, 10, 'cereales'),
+  F('avena', 'Avena', 379, 13.2, 67.7, 6.5, 40, 10, 'porridge'),
+  F('banana', 'Banana', 89, 1.1, 22.8, 0.3, 120, 60, 'platano'),
+  F('manzana', 'Manzana', 52, 0.3, 13.8, 0.2, 170, 85, ''),
+  F('naranja', 'Naranja', 47, 0.9, 11.8, 0.1, 160, 80, 'mandarina'),
+  F('frutillas', 'Frutillas', 32, 0.7, 7.7, 0.3, 120, 30, 'frutilla fresas'),
+  F('frutas', 'Ensalada de frutas', 63, 0.8, 16.1, 0.2, 180, 30, 'fruta'),
+  F('nueces', 'Nueces', 654, 15.2, 13.7, 65.2, 20, 5, 'frutos secos almendras mani'),
+  F('jugo', 'Jugo de naranja', 45, 0.7, 10.4, 0.2, 200, 50, 'exprimido'),
+  F('gaseosa', 'Gaseosa', 42, 0, 10.4, 0.2, 250, 50, 'coca'),
+  F('vino', 'Vino', 85, 0.1, 2.6, 0, 150, 50, 'copa'),
+  F('cerveza', 'Cerveza', 43, 0.5, 3.5, 0, 330, 110, 'birra pinta'),
+  F('sandwich', 'Sándwich de jamón y queso', 213, 14.1, 22.4, 7.5, 130, 65, 'sanguche tostado'),
+  F('tarta-jyq', 'Tarta de jamón y queso', 309, 14, 20.4, 18.9, 160, 30, ''),
+  F('tortilla', 'Tortilla de papas', 147, 5.1, 15.8, 7.2, 160, 40, 'omelette'),
+  F('tofu', 'Tofu', 144, 17.3, 2.8, 8.7, 120, 20, ''),
   F('agua', 'Agua', 0, 0, 0, 0, 250, 250, 'soda'),
 ];
+
+/** De dónde sale cada valor: el número de la comida en USDA FoodData Central (fdc.nal.usda.gov, de uso libre), copiado el 2026-12-24. */
+export const USDA = {
+  pollo: 171477, bife: 169435, hamburguesa: 2705855, merluza: 175161, salmon: 175168, atun: 171986, huevo: 173424, jamon: 173863,
+  arroz: 2708408, fideos: 2708357, ravioles: 2708767, noquis: 2708722, pure: 2709492, papa: 2709384, fritas: 2709462, batata: 2709699,
+  lentejas: 172421, garbanzos: 173757, pizza: 2708616, empanada: 2708711, wok: 167678, sopa: 2710113, ensalada: 2709822, brocoli: 2709645,
+  zanahoria: 170393, tomate: 170457, palta: 171705, aceite: 171413, tuco: 2709745, crema: 2705809, mayonesa: 171009, pan: 172675,
+  tostada: 2707710, medialuna: 174987, galletitas: 172746, dulces: 2707970, chocolate: 167587, helado: 167575, ddl: 173461,
+  mermelada: 169641, queso: 172223, untable: 2705762, manteca: 173430, cafeleche: 2710386, cafe: 171890, te: 173227, leche: 2705386,
+  yogur: 171284, granola: 2708461, avena: 2708489, banana: 173944, manzana: 171688, naranja: 169097, frutillas: 167762, nueces: 170187,
+  jugo: 169098, gaseosa: 174852, vino: 173190, cerveza: 168746, sandwich: 2706965, tofu: 172475, agua: 173647,
+};
+/** Lo que USDA no tiene, calculado con sus ingredientes: [con qué, gramos que quedan ya cocido, [[número de USDA, gramos]...]]. */
+export const RECIPES = {
+  milanesa: ['carne magra, pan rallado, huevo y aceite', 125, [[171816, 100], [174928, 25], [171287, 15], [171411, 10]]],
+  milapollo: ['pechuga, pan rallado, huevo y aceite', 125, [[171077, 100], [174928, 25], [171287, 15], [171411, 10]]],
+  tarta: ['masa, espinaca, huevo y queso', 1000, [[167932, 300], [168463, 500], [171287, 150], [172223, 150]]],
+  'tarta-jyq': ['masa, jamón, muzzarella y huevo', 790, [[167932, 300], [173863, 200], [170845, 250], [171287, 100]]],
+  tortilla: ['papa, huevo y aceite', 690, [[2709384, 500], [171287, 200], [171413, 30]]],
+  verduras: ['calabaza y aceite', 520, [[169296, 500], [171413, 20]]],
+  alfajor: ['galletita, dulce de leche y chocolate', 58, [[2707970, 30], [173461, 18], [167587, 10]]],
+  frutas: ['manzana, banana y naranja', 300, [[171688, 100], [173944, 100], [169097, 100]]],
+};
+// Lo que no está en ninguna de las dos (milanesa de soja y mate) es un valor típico, sin fuente.
+
 const byId = new Map(FOODS.map((food) => [food.id, food]));
 export const foodById = (id) => byId.get(id) ?? null;
 
@@ -84,6 +109,23 @@ export const foodById = (id) => byId.get(id) ?? null;
 export function itemOf(food, g = food.unit) {
   const { id, name, k, p, c, f, step } = food;
   return { id, name, k, p, c, f, step, g };
+}
+
+/** Qué tan firme es el valor de una comida de la lista: 'usda', 'receta' o 'aprox'. null si no salió de la lista de ahora. */
+export function sourceOf({ id, k }) {
+  if (foodById(id)?.k !== k) return null;
+  return Object.hasOwn(USDA, id) ? 'usda' : Object.hasOwn(RECIPES, id) ? 'receta' : 'aprox';
+}
+
+/** De dónde salen las calorías de estos renglones, para mostrar; '' si ninguno es de la lista. */
+export function sourceText(items) {
+  const named = (kind) => [...new Set(items.filter((item) => sourceOf(item) === kind).map((item) => item.name.toLowerCase()))].join(', ');
+  const [usda, recipe, rough] = [named('usda'), named('receta'), named('aprox')];
+  return [
+    (usda || recipe) && 'Calorías según USDA, la base de alimentos de Estados Unidos.',
+    recipe && `Calculado con una receta típica: ${recipe}.`,
+    rough && `Aproximado, sin fuente oficial: ${rough}.`,
+  ].filter(Boolean).join(' ');
 }
 
 /** Platos de ejemplo: los usan los datos de prueba y el reconocimiento de fotos de prueba. */
