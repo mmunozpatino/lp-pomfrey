@@ -25,6 +25,7 @@ const ICONS = {
   weight: 'M7.500 3.500h9a4 4 0 0 1 4 4v9a4 4 0 0 1-4 4h-9a4 4 0 0 1-4-4v-9a4 4 0 0 1 4-4zM8 10a5.500 5.500 0 0 1 8 0l-2 2h-4z',
   today: 'M12 3.500a8.500 8.500 0 1 0 0 17 8.500 8.500 0 0 0 0-17zM12 7v5l3.500 2',
   camera: 'M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1zM12 9.500a3.500 3.500 0 1 0 0 7 3.500 3.500 0 0 0 0-7z',
+  barcode: 'M4 6v12M8 6v12M11.5 6v12M16 6v12M20 6v12',
   history: 'M4 20V11M10 20V4M16 20v-6M21 20H3',
   target: 'M12 3.500a8.500 8.500 0 1 0 0 17 8.500 8.500 0 0 0 0-17zM12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 12h.01',
   gear: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 5a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM9 15a2 2 0 1 0 0 4 2 2 0 0 0 0-4z',
@@ -171,16 +172,20 @@ export function startViews(map) {
     history.replaceState(state(), '');
     show('today');
   }
-  document.querySelectorAll('#nav [data-tab]').forEach((button) => button.addEventListener('click', () => goTab(button.dataset.tab)));
+  document.querySelectorAll('#nav [data-tab]').forEach((button) => button.addEventListener('click', () => {
+    const { menu } = views[button.dataset.tab];
+    if (menu) menu();
+    else goTab(button.dataset.tab);
+  }));
 }
 
 // ---------- Hojas ----------
 
 /**
  * Abre una hoja. content(close) devuelve lo de adentro. Resuelve con lo que se le pase a close(valor), o undefined
- * si se cerró con "Atrás", tocando afuera o con la X.
+ * si se cerró con "Atrás", tocando afuera o con la X. kind: 'centered', o 'menu' (flota arriba de la barra).
  */
-export function openSheet(title, content, { modal = false } = {}) {
+export function openSheet(title, content, { modal = false, kind = modal ? 'centered' : '' } = {}) {
   return new Promise((resolve) => {
     let result;
     const sheet = {};
@@ -188,7 +193,7 @@ export function openSheet(title, content, { modal = false } = {}) {
       result = value;
       if (sheets.at(-1) === sheet) closeTop();
     };
-    const dialog = el('dialog', { class: modal ? 'sheet centered' : 'sheet', 'aria-label': title },
+    const dialog = el('dialog', { class: `sheet ${kind}`, 'aria-label': title },
       el('div', { class: 'sheet-head' }, el('h2', {}, title), roundButton('close', 'Cerrar', () => close())),
       el('div', { class: 'sheet-body' }));
     sheet.finish = () => {
