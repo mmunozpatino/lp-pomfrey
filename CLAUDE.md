@@ -19,7 +19,9 @@ todavía falta, rojo = no se llegó. Letra Onest (`ui/fonts/`, licencia OFL). Si
 
 ## Código
 - `ui/health.js`: la lógica sin pantalla (objetivos, estado del día, recomendaciones, línea de tiempo, textos). Tests.
-- `ui/foods.js`: tabla de comidas, platos de ejemplo y lectura de lo escrito ("2 huevos, media palta"). Tests.
+- `ui/foods.js`: tabla de comidas, platos de ejemplo y lectura de lo escrito ("2 huevos, media palta"). Tests. Los valores son de USDA FoodData Central (2026-12-24;
+  `USDA` guarda el número de cada comida) o de una receta con ingredientes de USDA (`RECIPES`); la pantalla dice cuál. La usuaria no quiere una clave para
+  consultarlos en vivo. La tabla argentina de la UNLu (ARGENFOODS) no se copió: reserva sus derechos y casi no tiene comidas preparadas.
 - `ui/demo.js`: los datos inventados, siempre los mismos para cada día, y los momentos de prueba (`SCENES`).
 - `ui/store.js`: junta los datos de prueba con lo cargado, cambiado o borrado a mano (localStorage,
   `lp-pomfrey:datos-v1`), o lo leído de Health Connect. Las pantallas solo le hablan a él. Tests.
