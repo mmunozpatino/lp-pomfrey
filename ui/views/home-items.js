@@ -4,7 +4,7 @@ import { el, go, icon } from '../dom.js';
 import { miniBars, progressRing, routeMap, sparkline } from '../charts.js';
 import { HOME_ITEMS, STYLES } from '../home.js';
 import { isRead } from '../source.js';
-import { addDays, dayKcal, dayMove, dec, goalText, hm, lastDays, num, relativeDay, timeOf, trend, weekStart, weekdayLetter, workoutName } from '../health.js';
+import { addDays, dayKcal, dayMove, dec, goalText, hm, lastDays, num, relativeDay, timeOf, trend, usualRange, weekStart, weekdayLetter, workoutName } from '../health.js';
 import { sleepCard, sleepScore, workoutText, workoutTitle } from './today.js';
 
 const TONES = { ok: 'text-ok', open: 'text-low', miss: 'text-out', none: 'text-muted' };
@@ -24,7 +24,8 @@ export const BODY = {
 };
 
 /**
- * Lo que hay para mostrar: { label, value, note, sub, state, tiny, chart(shape, texto), ring, open, has }. ring: { share, percent, color },
+ * Lo que hay para mostrar: { label, value, note, sub, state, tiny, chart(shape, texto), ring, usual, unit, open, has }. usual: lo habitual de la persona
+ * (`usualRange`), en lo que no se mide contra un objetivo. unit: la unidad, si `value` no la trae. ring: { share, percent, color },
  * cuánto va del objetivo, solo en lo que tiene uno (o un máximo). sub: de cuánto es el objetivo. has: si vale la pena verlo (lo que
  * solo da el reloj no se muestra si no llegó nada en la semana).
  */
@@ -39,6 +40,7 @@ const READ = {
       label: short ?? HOME_ITEMS[id], value: status.value == null ? '–' : text(status.value), note: late ? 'Todavía no llegó' : status.text, state: status.state,
       tiny: goal === 'sleep' ? lower(late ? 'Todavía no llegó' : status.text) : `de ${text(status.target)}`, open: history(tab), has: true,
       sub: `de ${text(status.target)}`, ring: ringOf(status.value, status.target, color), score: goal === 'sleep' ? store.day(key).sleep?.score : null,
+      unit: goal === 'kcal' ? 'kcal' : null, usual: goal === 'sleep' ? usualRange(before(key).map(valueOf), status.value) : null,
       chart: (shape, label) => miniBars(week(key).map(valueOf), status.target, color, label, shape),
     };
   },
@@ -58,6 +60,7 @@ const READ = {
       note: goal ? (now >= goal ? 'Cumplido' : `Faltan ${dec((goal - now) / 1000)} l`) : extra.charAt(0).toUpperCase() + extra.slice(1),
       sub: target ? `de ${dec(target / 1000)} l` : null,
       ring: target ? ringOf(now, target, goal && now >= goal ? 'var(--ok)' : 'var(--accent)') : id === 'battery' ? { ...ringOf(now, 100, 'var(--accent)'), percent: '' } : null,
+      unit: id === 'reposo' ? 'ppm' : null, usual: id === 'agua' ? null : usualRange(before(key).map((d) => (d.body && raw(d.body)) || null), now),
       ends: id !== 'agua' && ['Hace una semana', 'Hoy'],
       chart: (shape, text) => (id === 'agua' ? miniBars(days, goal, goal && now >= goal ? 'var(--ok)' : 'var(--accent)', text, shape) : sparkline(known, text, shape)),
     };
@@ -68,6 +71,7 @@ const READ = {
     const when = weights.length ? relativeDay(weights[0].at.slice(0, 10), store.today()) : 'Sin datos';
     const change = recent.length > 1 && trend(recent.at(-1).kg, recent[0].kg);
     return { label: 'Peso', value: weights.length ? `${dec(weights[0].kg)} kg` : '–', note: change ? `${change} en un mes` : when, tiny: lower(change ? change.replace(' kg', '') : when), state: 'none', open: history('peso'), has: true,
+      usual: usualRange(weights.slice(1).filter((w) => w.at.slice(0, 10) >= addDays(key, -90)).map((w) => w.kg), weights[0]?.kg, 5),
       ends: ['Hace un mes', 'Hoy'], chart: (shape, text) => sparkline(recent.map((w) => w.kg).reverse(), text, shape) };
   },
   fuerza(id, key) {
@@ -94,6 +98,8 @@ const READ = {
   },
 };
 const ringOf = (value, target, color) => ({ share: (value ?? 0) / target, percent: value == null ? '' : `${Math.floor((value / target) * 100)} %`, color });
+/** Los 30 días anteriores: con ellos se sabe qué es lo habitual. */
+const before = (key) => lastDays(addDays(key, -1), 30).map((k) => store.day(k));
 const week = (key) => lastDays(key, 7).map((k) => store.day(k));
 const readerOf = (id) => (id in BODY ? 'body' : READ[id] ? id : 'goal');
 export const homeItem = (id, key) => READ[readerOf(id)](id, key);
@@ -121,10 +127,34 @@ function workoutCard({ last, open }, key, editing) {
 
 const noteOf = (item) => item.note && el('span', { class: `tile-note ${TONES[item.state]}` }, item.note);
 
-/** Solo el número, bien grande, y abajo de cuánto es y cómo va. */
-const numberCard = (item, shape, open) => box(`card number-card is-${shape}`, open,
-  el('span', { class: 'card-top' }, el('span', { class: 'label' }, item.label), item.score && sleepScore(item.score)),
-  el('strong', {}, (shape === 'square' && item.small) || item.value), item.sub && el('span', { class: 'sub' }, item.sub), noteOf(item));
+const USUAL = { in: 'En tu rango', over: 'Sobre lo habitual', under: 'Bajo lo habitual' };
+
+/** El número grande y su unidad chica: "7 h 10" se lee 7 h 10 min; de "1 de 2 días", solo el 1 va grande. */
+function figure(item) {
+  const text = `${item.value}${item.unit && item.value !== '–' ? ` ${item.unit}` : ''}${/^\d+ h \d+$/.test(item.value) ? ' min' : ''}`;
+  if (!/\d/.test(text)) return el('strong', {}, text);
+  const parts = / de /.test(text) ? [text.slice(0, text.indexOf(' ')), text.slice(text.indexOf(' ') + 1)] : text.split(' ');
+  return el('strong', {}, parts.flatMap((part, i) => [i > 0 && ' ', /^[\d.,]+$/.test(part) ? part : el('small', {}, part)]));
+}
+
+/** La barra: hasta dónde llegó del objetivo (la rayita), o dónde cae hoy dentro de lo habitual (lo violeta). */
+const percent = (share) => `${(Math.min(1, Math.max(0, share)) * 100).toFixed(1)}%`;
+const goalBar = ({ share, color }) => el('span', { class: 'range', 'aria-hidden': 'true' },
+  share > 0 && el('i', { class: 'range-done', style: { width: percent(share * 0.84), background: color } }), el('i', { class: 'range-goal' }));
+const usualBar = ({ from, to, at }) => el('span', { class: 'range', 'aria-hidden': 'true' },
+  el('i', { class: 'range-usual', style: { left: percent(from), width: percent(to - from) } }), at != null && el('i', { class: 'range-now', style: { left: percent(at) } }));
+
+/** Solo el número, bien grande, y una barra que dice si es lo de siempre o cuánto falta (diseño "Tu rango"). */
+function numberCard(item, shape, open) {
+  const { usual } = item;
+  const goal = !usual && item.sub && item.ring;
+  const word = usual?.state && el('span', { class: 'tile-note' }, USUAL[usual.state]);
+  return box(`card number-card is-${shape}`, open,
+    el('span', { class: 'card-top' }, el('span', { class: 'label' }, item.label), item.score && sleepScore(item.score)),
+    figure(item), usual ? usualBar(usual) : goal && goalBar(item.ring),
+    // El sueño tiene rango y objetivo: donde entra, se dicen los dos.
+    word ? el('span', { class: 'range-words' }, word, item.sub && shape !== 'square' && noteOf(item)) : noteOf(item));
+}
 
 /** El círculo con lo de hoy. En un cuadrado, la aclaración va abajo; en los otros, al costado. */
 function ringCard(item, shape, open) {

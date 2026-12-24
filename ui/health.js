@@ -237,6 +237,25 @@ export function trend(from, to) {
   return diff === 0 ? 'Igual' : `${diff < 0 ? 'Bajó' : 'Subió'} ${dec(Math.abs(diff))} kg`;
 }
 
+/**
+ * Lo habitual de cada persona: entre qué valores cae casi siempre (8 de cada 10 días). Con menos de `min` días no se puede decir: null.
+ * Da { low, high, state: 'in' | 'over' | 'under' | null, from, to, at }; from, to y at son lugares de la barra, de 0 a 1.
+ */
+export function usualRange(past, now, min = 7) {
+  const sorted = past.filter((v) => v != null).sort((a, b) => a - b);
+  if (sorted.length < min) return null;
+  const cut = (share) => {
+    const place = share * (sorted.length - 1);
+    const below = sorted[Math.floor(place)];
+    return below + (sorted[Math.ceil(place)] - below) * (place % 1);
+  };
+  const [low, high] = [cut(0.1), cut(0.9)];
+  const room = (high - low) * 0.9 || Math.abs(low) * 0.05 || 1;
+  const [start, end] = [Math.min(low - room, now ?? low), Math.max(high + room, now ?? high)];
+  const place = (v) => (v - start) / (end - start);
+  return { low, high, state: now == null ? null : now < low ? 'under' : now > high ? 'over' : 'in', from: place(low), to: place(high), at: now == null ? null : place(now) };
+}
+
 /** Qué comida es según la hora. */
 export function mealKindAt(minutes) {
   if (minutes < 300) return 'Colación';

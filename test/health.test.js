@@ -106,3 +106,21 @@ test('sin registrar comidas son tres objetivos y cumplirlos todos tiene el color
 test('el puntaje del sueño, con los cortes de Garmin', () => {
   assert.deepEqual([100, 90, 89, 80, 79, 60, 59, 0].map((n) => h.sleepScoreLevel(n).level), ['great', 'great', 'good', 'good', 'fair', 'fair', 'poor', 'poor']);
 });
+
+test('lo habitual de cada persona', () => {
+  const past = [50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60];
+  const usual = h.usualRange(past, 54);
+  assert.deepEqual([usual.low, usual.high, usual.state], [51, 59, 'in']);
+  assert.ok(usual.from > 0 && usual.from < usual.at && usual.at < usual.to && usual.to < 1);
+  assert.equal(h.usualRange(past, 48).state, 'under');
+  // Un valor muy fuera de lo común entra igual en la barra.
+  const far = h.usualRange(past, 120);
+  assert.deepEqual([far.state, far.at], ['over', 1]);
+  // Sin el dato de hoy se sabe el rango, pero no dónde cae.
+  assert.deepEqual([h.usualRange(past, null).state, h.usualRange(past, null).at], [null, null]);
+  // Los días sin datos no cuentan, y con pocos no se dice nada.
+  assert.equal(h.usualRange([50, null, 51, null, 52, 53, 54, 55], 52), null);
+  // Siempre igual: no se rompe.
+  const same = h.usualRange(Array(8).fill(97), 97);
+  assert.deepEqual([same.state, same.from, same.at], ['in', 0.5, 0.5]);
+});

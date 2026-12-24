@@ -79,6 +79,9 @@ todavía falta, rojo = no se llegó. Letra Onest (`ui/fonts/`, licencia OFL). Si
   en 7 días. `ui/views/home.js`: Hoy y la edición (botón al final o mantener apretada una tarjeta; tocar, arrastrar desde los puntitos).
 - **Estilo** de cada dato Grande o Cuadrado, aparte del tamaño (pedido de la usuaria, 2026-12-24): Barras (el de fábrica, no se guarda; en otros datos es
   Curva, Etapas o Detalle), Número (grande, con su aclaración) o Círculo (lo de hoy sobre el objetivo; solo si el dato tiene uno). `stylesFor` dice cuáles hay.
+- **Número = diseño "Tu rango"** (elegido por la usuaria, 2026-12-24, página "Cards de solo número" del canvas): bajo el número, una barra. Con objetivo, cuánto
+  va y la rayita del objetivo; sin él (y el sueño), dónde cae hoy en lo habitual de la persona: `usualRange`, 8 de cada 10 de los 30 días anteriores (el peso,
+  90). Con menos de 7 días (5 pesos) no hay barra y queda la aclaración. No dice si está bien o mal: solo si es lo de siempre.
 - El puntaje del sueño de Garmin va grande arriba a la derecha de la tarjeta, con los cortes de Garmin: 90 excelente (verde), 80 bueno (lima),
   60 regular (mostaza), menos es malo (rojo). `sleepScoreLevel`.
 - "Atrás" sale sin guardar, con un aviso que permite guardar. "N de 4 objetivos" cuenta todos, aunque estén ocultos. Sin registrar comidas, las calorías no están
