@@ -3,6 +3,12 @@
 Lo escribe el workflow al publicar cada versión (`scripts/changelog.mjs --md`): no se edita a mano.
 Cada cambio sale del mensaje del commit (o del PR, al mergearlo con squash).
 
+## 0.1.8 (2026-12-24)
+
+- Calorías de las comidas con fuente oficial
+
+  Ahora salen de USDA, la base de alimentos de Estados Unidos.
+
 ## 0.1.7 (2026-12-24)
 
 - Los números de Hoy ahora muestran tu rango
