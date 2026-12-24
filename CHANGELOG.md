@@ -3,6 +3,20 @@
 Lo escribe el workflow al publicar cada versión (`scripts/changelog.mjs --md`): no se edita a mano.
 Cada cambio sale del mensaje del commit (o del PR, al mergearlo con squash).
 
+## 0.1.11 (2026-12-24)
+
+- Qué influyó en tu puntaje del sueño
+
+  En Historial, cada factor con su rango ideal.
+
+- El puntaje del sueño, solo con su color
+
+  En Hoy se ve solo el número, sin la palabra.
+
+- Menú para cargar comidas
+
+  Elegí foto, código de barras o escribir.
+
 ## 0.1.10 (2026-12-24)
 
 - La pestaña elegida, en violeta
