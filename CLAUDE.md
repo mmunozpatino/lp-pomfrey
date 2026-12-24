@@ -95,17 +95,21 @@ todavía falta, rojo = no se llegó. Letra Onest (`ui/fonts/`, licencia OFL). Si
   Curva, Etapas o Detalle), Número (grande, con su aclaración) o Círculo (lo de hoy sobre el objetivo; solo si el dato tiene uno). `stylesFor` dice cuáles hay.
 - **Barra de abajo** (elegida por la usuaria, 2026-12-24, página "Barra de navegación" del canvas): cápsula flotante con Hoy, Historial y Objetivos; solo la
   elegida muestra su nombre, sobre el mismo violeta que el botón de comida. El botón de comida va aparte, con cubiertos, y no está si no se registran comidas.
+  Al tocarlo abre un menú (foto, código de barras o escribir; sin peso, pedido de la usuaria).
 - **Número = diseño "Tu rango"** (elegido por la usuaria, 2026-12-24, página "Cards de solo número" del canvas): bajo el número, una barra. Con objetivo, cuánto
   va y la rayita del objetivo; sin él (y el sueño), dónde cae hoy en lo habitual de la persona: `usualRange`, 8 de cada 10 de los 30 días anteriores (el peso,
   90). Con menos de 7 días (5 pesos) no hay barra y queda la aclaración. No dice si está bien o mal: solo si es lo de siempre.
 - El puntaje del sueño de Garmin va grande arriba a la derecha de la tarjeta, con los cortes de Garmin: 90 excelente (verde), 80 bueno (lima),
-  60 regular (mostaza), menos es malo (rojo). `sleepScoreLevel`.
+  60 regular (mostaza), menos es malo (rojo). `sleepScoreLevel`. En Hoy va solo el número con su color (pedido de la usuaria); la palabra, solo en el detalle.
 - "Atrás" sale sin guardar, con un aviso que permite guardar. "N de 4 objetivos" cuenta todos, aunque estén ocultos. Sin registrar comidas, las calorías no están
   en Hoy ni en "Para agregar", pero conservan su lugar (`restoreFood`).
 
 ## Reglas
 - Los objetivos se guardan con fecha: cambiarlos vale desde hoy y no cambia los días anteriores.
 - Las calorías se dan por cumplidas recién al cerrar el día. Los pasos, el sueño y el ejercicio, apenas se llega.
+- **Historial > Sueño** (diseño "Con el rango ideal", elegido por la usuaria, 2026-12-24, página "Detalle del sueño" del canvas): la noche arriba, después los
+  factores del puntaje (`ui/views/sleep-factors.js`; barra verde = rango ideal, punto = esa noche) y abajo el promedio. Salen de Garmin (`factorsOf`); lo que
+  no manda, no se muestra. Que llegue la calificación de la duración (`totalDuration`) y del estrés no está confirmado con una cuenta real.
 - Historial > Todo es una sola línea de tiempo con comidas, ejercicios, sueño y peso (pedido de la usuaria).
 - **Registrar comidas se puede apagar** (Ajustes, `store.tracksFood`): no se ve nada de comida ni de calorías comidas y los objetivos son 3
   (`store.goalCount`, nunca un 4 fijo). Las calorías gastadas en un ejercicio se siguen viendo. Apagarlo no borra nada: `store.day` deja de dar

@@ -5,6 +5,7 @@ import { choices, el, empty, field, go, icon, openSheet, pageHead, roundButton, 
 import { dayBars, monthName, nightsChart, weightChart } from '../charts.js';
 import { addDays, average, dateOf, dayKcal, dayMove, dayName, dec, hasData, hm, lastDays, mealKcal, metCount, metLevel, num, parseNumber, plural, relativeDay, timeOf, trend, weekStart, weekdayLetter, workoutName } from '../health.js';
 import { eventList, goalRows, sleepCard } from './today.js';
+import { factorsCard } from './sleep-factors.js';
 import { workoutSheet } from './workout.js';
 
 const TABS = [['todo', 'Todo'], ['actividad', 'Actividad'], ['comida', 'Comida'], ['sueno', 'Sueño'], ['peso', 'Peso']];
@@ -103,11 +104,17 @@ function sleep(params) {
   if (!slept.length) return none('noches');
   const selected = nights.find((n) => n.key === params.night && n.sleep) ?? slept[0];
   const goal = store.goals().sleep;
+  // La noche va arriba de todo: al elegir otra, se sube para verla.
+  const pick = (night) => {
+    update(params, { night });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
   return [
-    el('section', { class: 'card pad' }, el('div', { class: 'card-title' }, el('div', {}, el('span', { class: 'label' }, `Promedio de ${slept.length} noches`), el('strong', { class: 'big' }, hm(average(slept.map((n) => n.sleep.minutes)))), el('p', { class: 'sub' }, `Llegaste a tu objetivo en ${slept.filter((n) => n.ok).length} de ${slept.length}. Tu objetivo: ${hm(goal)}.`)), rangePicker(params))),
     sleepCard(selected.sleep, store.status(selected.key)[1], { title: selected.key === today ? 'Anoche' : `Noche del ${dayName(selected.key, today).toLowerCase()}` }),
-    el('section', { class: 'card pad' }, el('h2', {}, 'A qué hora dormiste'), nightsChart(nights, selected.key, (night) => update(params, { night }))),
-    el('p', { class: 'hint' }, 'Tocá una noche para ver sus etapas.'),
+    factorsCard(selected.sleep),
+    el('section', { class: 'card pad' }, el('div', { class: 'card-title' }, el('div', {}, el('span', { class: 'label' }, `Promedio de ${slept.length} noches`), el('strong', { class: 'big' }, hm(average(slept.map((n) => n.sleep.minutes)))), el('p', { class: 'sub' }, `Llegaste a tu objetivo en ${slept.filter((n) => n.ok).length} de ${slept.length}. Tu objetivo: ${hm(goal)}.`)), rangePicker(params))),
+    el('section', { class: 'card pad' }, el('h2', {}, 'A qué hora dormiste'), nightsChart(nights, selected.key, pick)),
+    el('p', { class: 'hint' }, 'Tocá una noche para ver su detalle.'),
   ];
 }
 
