@@ -25,9 +25,9 @@ export const workoutTitle = (workout) => {
 };
 
 /** El puntaje de Garmin, arriba a la derecha, con el color de qué tan bueno es. */
-export function sleepScore(score) {
+export function sleepScore(score, { word = false } = {}) {
   const { level, text } = sleepScoreLevel(score);
-  return el('span', { class: `score ${level}`, role: 'img', 'aria-label': `Puntaje del sueño: ${score} de 100, ${text.toLowerCase()}` }, el('b', {}, String(score)), el('span', {}, text));
+  return el('span', { class: `score ${level}`, role: 'img', 'aria-label': `Puntaje del sueño: ${score} de 100, ${text.toLowerCase()}` }, el('b', {}, String(score)), word && el('span', {}, text));
 }
 
 export function sleepCard(sleep, status, { title = 'Sueño de anoche', onclick } = {}) {
@@ -36,7 +36,7 @@ export function sleepCard(sleep, status, { title = 'Sueño de anoche', onclick }
   const inside = [
     el('span', { class: `sleep-top ${sleep.score ? 'with-score' : ''}` },
       el('span', {}, el('span', { class: 'label' }, title), el('strong', { class: 'big' }, hm(sleep.minutes)), sleep.score && pill),
-      sleep.score ? sleepScore(sleep.score) : pill),
+      sleep.score ? sleepScore(sleep.score, { word: !onclick }) : pill),
     sleepChart(sleep),
     el('span', { class: 'chart-ends' }, el('span', {}, timeOf(sleep.start)), el('span', {}, timeOf(sleep.end))),
     el('span', { class: 'legend' }, ['awake', 'rem', 'light', 'deep', 'asleep'].filter((type) => (type === 'asleep' ? totals.asleep : !totals.asleep || totals[type])).map((type) => el('span', {}, el('i', { style: { background: STAGES[type][1] } }), onclick ? STAGES[type][0] : [STAGES[type][0], el('b', {}, hm(totals[type]))]))),
