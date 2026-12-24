@@ -93,6 +93,8 @@ todavía falta, rojo = no se llegó. Letra Onest (`ui/fonts/`, licencia OFL). Si
   en 7 días. `ui/views/home.js`: Hoy y la edición (botón al final o mantener apretada una tarjeta; tocar, arrastrar desde los puntitos).
 - **Estilo** de cada dato Grande o Cuadrado, aparte del tamaño (pedido de la usuaria, 2026-12-24): Barras (el de fábrica, no se guarda; en otros datos es
   Curva, Etapas o Detalle), Número (grande, con su aclaración) o Círculo (lo de hoy sobre el objetivo; solo si el dato tiene uno). `stylesFor` dice cuáles hay.
+- **Barra de abajo** (elegida por la usuaria, 2026-12-24, página "Barra de navegación" del canvas): cápsula flotante con Hoy, Historial y Objetivos; solo la
+  elegida muestra su nombre, sobre lila claro. El botón de comida va aparte, con cubiertos, y no está si no se registran comidas.
 - **Número = diseño "Tu rango"** (elegido por la usuaria, 2026-12-24, página "Cards de solo número" del canvas): bajo el número, una barra. Con objetivo, cuánto
   va y la rayita del objetivo; sin él (y el sueño), dónde cae hoy en lo habitual de la persona: `usualRange`, 8 de cada 10 de los 30 días anteriores (el peso,
   90). Con menos de 7 días (5 pesos) no hay barra y queda la aclaración. No dice si está bien o mal: solo si es lo de siempre.
