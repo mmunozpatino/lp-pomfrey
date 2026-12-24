@@ -227,7 +227,23 @@ function kindTabs() {
 }
 const exit = () => back();
 
+/** El menú del botón de comida de la barra: con qué cargarla. */
+async function foodMenu() {
+  if (sheetOpen()) return;
+  const option = (close, mode, name, title, text) => el('button', { type: 'button', class: 'menu-row', onclick: () => close(mode) },
+    el('span', { class: 'menu-icon' }, icon(name, 22)), el('span', {}, el('b', {}, title), el('small', {}, text)));
+  const mode = await openSheet('Cargar una comida', (close) => [
+    option(close, 'foto', 'camera', 'Foto del plato', 'Gemini estima qué hay y cuánto'),
+    option(close, 'codigo', 'barcode', 'Código de barras', 'Lee el código del envase'),
+    option(close, 'escribir', 'edit', 'Escribir lo que comí', '"2 huevos, media palta"'),
+  ], { kind: 'menu' });
+  if (!mode) return;
+  picked.mode = mode;
+  go('food');
+}
+
 export const food = {
+  menu: foodMenu,
   full: true,
   when: () => store.tracksFood,
   draw(params, { onLeave }) {
