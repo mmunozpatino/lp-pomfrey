@@ -7,7 +7,7 @@ import { plural, relativeDay } from '../health.js';
 import { readAgo } from './sources.js';
 
 const PAGE = 'connect.garmin.com/app/settings/personalApiToken';
-const step = (n, title, ...text) => el('li', {}, el('b', { class: 'step-number', 'aria-hidden': 'true' }, String(n)), el('div', { class: 'grow' }, el('strong', {}, title), text));
+export const step = (n, title, ...text) => el('li', {}, el('b', { class: 'step-number', 'aria-hidden': 'true' }, String(n)), el('div', { class: 'grow' }, el('strong', {}, title), text));
 
 /** Los pasos y dónde pegar la clave. */
 function keyForm(action = 'Conectar', done = render) {

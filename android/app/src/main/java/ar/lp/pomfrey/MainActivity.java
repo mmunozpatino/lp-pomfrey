@@ -13,6 +13,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(LpUpdaterPlugin.class);
         registerPlugin(LpHealthPlugin.class);
         registerPlugin(LpGarminPlugin.class);
+        registerPlugin(LpFoodPlugin.class);
         super.onCreate(savedInstanceState);
         // "Atrás": si hay un diálogo abierto (la página agrega un paso al historial por cada uno), lo cierra.
         // Si no, sale de la app como siempre.

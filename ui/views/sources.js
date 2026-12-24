@@ -2,6 +2,7 @@
 import { store } from '../app-store.js';
 import { back, currentView, el, go, icon, openSheet, pageHead, render, sheetOpen, toast } from '../dom.js';
 import { garmin } from '../garmin-sync.js';
+import { gemini } from '../food-link.js';
 import { appName, connectHealth, disconnectHealth, health, openHealthSettings, syncHealth } from '../health-sync.js';
 import { arrivals } from '../health-connect.js';
 import { joinWords, plural, relativeDay } from '../health.js';
@@ -26,15 +27,15 @@ export const connectCard = () => health.possible && !health.connected && !garmin
 const pill = (text, cls = '') => el('span', { class: `pill ${cls}` }, text);
 /** El resumen en Ajustes. */
 export function sourcesList() {
-  const row = (source, view, name, title, sub) => {
+  const row = (source, view, name, title, sub, always = false) => {
     const state = !source.connected ? 'Sin conectar' : source.problem?.code === 'key' ? 'Falta la clave' : source.reading ? 'Leyendo' : 'Conectado';
     const inside = [icon(name), el('span', { class: 'grow' }, el('strong', {}, title), el('span', {}, sub)), pill(state, source.connected && source.problem?.code !== 'key' ? 'ok' : '')];
-    return store.demo ? el('div', { class: 'list-row' }, inside) : el('button', { type: 'button', class: 'list-row', onclick: () => go(view) }, inside);
+    return store.demo && !always ? el('div', { class: 'list-row' }, inside) : el('button', { type: 'button', class: 'list-row', onclick: () => go(view) }, inside);
   };
   return el('div', { class: 'card list' },
     row(health, 'sources', 'move', 'Health Connect', 'Pasos, sueño, ejercicios y peso, de todas tus apps'),
     row(garmin, 'garmin', 'spark', 'Garmin Connect', 'Directo de Garmin: suma Body Battery, estrés y más'),
-    store.tracksFood && el('div', { class: 'list-row' }, icon('camera'), el('span', { class: 'grow' }, el('strong', {}, 'Fotos de comida'), el('span', {}, 'Reconocer el plato con una foto. Todavía no está listo: por ahora es una muestra')), pill('Más adelante')));
+    store.tracksFood && row(gemini, 'gemini', 'camera', 'Fotos de comida', 'Reconocer el plato con Gemini, de Google', true));
 }
 
 const KINDS = {

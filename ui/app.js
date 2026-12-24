@@ -16,6 +16,8 @@ import { sources } from './views/sources.js';
 import { startHealth, syncHealth } from './health-sync.js';
 import { garminView } from './views/garmin.js';
 import { startGarmin, syncGarmin } from './garmin-sync.js';
+import { geminiView } from './views/gemini.js';
+import { startGemini } from './food-link.js';
 
 startSplash();
 for (const [tab, name, text] of [['today', 'today', 'Hoy'], ['food', 'camera', 'Comí'], ['history', 'history', 'Historial'], ['goals', 'target', 'Objetivos']]) {
@@ -30,7 +32,7 @@ drawTabs();
 store.subscribe(drawTabs);
 
 const inside = session.mode !== 'login';
-if (inside) startViews({ today, arrange, day, food, meal, workout, history, month, goals, advice, settings, sources, garmin: garminView });
+if (inside) startViews({ today, arrange, day, food, meal, workout, history, month, goals, advice, settings, sources, garmin: garminView, gemini: geminiView });
 else showLogin();
 
 // La cámara no se redibuja: se apagaría. Las demás pantallas, siempre que cambien los datos.
@@ -48,4 +50,5 @@ checkSession().catch((error) => console.error('Sesión', error));
 startHealth().catch((error) => console.error('Health Connect', error));
 startGarmin().catch((error) => console.error('Garmin', error));
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { syncHealth(); syncGarmin(); } });
+startGemini().catch((error) => console.error('Gemini', error));
 startUpdates().catch((error) => console.error('Actualizaciones', error));
