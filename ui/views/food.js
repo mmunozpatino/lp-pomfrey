@@ -3,7 +3,7 @@
 import { store } from '../app-store.js';
 import { back, choices, currentView, el, empty, field, go, home, icon, openSheet, render, roundButton, sheetOpen, stepper, svg, toast } from '../dom.js';
 import { MEAL_KINDS, dayKcal, dec, macrosOf, mealKcal, mealKindAt, num, parseNumber, relativeDay, timeOf, addDays } from '../health.js';
-import { PLATES, PRODUCTS, itemOf, parseMeal, plateMeal, searchFoods, titleOf } from '../foods.js';
+import { PLATES, PRODUCTS, itemOf, parseMeal, plateMeal, searchFoods, sourceText, titleOf } from '../foods.js';
 import { findProduct, gemini, native, recognizeFood, scanCode } from '../food-link.js';
 import { cleanCode } from '../products.js';
 
@@ -412,6 +412,7 @@ export const meal = {
               setItems(g ? draft.meal.items.map((x, j) => (j === i ? { ...x, g } : x)) : draft.meal.items.filter((_, j) => j !== i));
             }, el('b', {}, amountText(item))))),
           el('button', { type: 'button', class: 'list-row add', onclick: () => addFood((item) => setItems([...draft.meal.items, item])) }, icon('plus', 20), 'Agregar algo que falta')),
+        sourceText(m.items) && el('p', { class: 'hint' }, sourceText(m.items)),
         el('div', { class: 'review-foot' },
           el('p', { class: left >= 0 ? 'text-ok' : 'text-low' }, `Con ${article} ${name} ${left >= 0 ? `te quedan ${num(left)}` : `te pasás por ${num(-left)}`} kcal`),
           el('button', { type: 'button', class: 'button primary large', disabled: !m.items.length || (!isNew && !draft.touched), onclick: save }, isNew ? `Guardar ${name}` : 'Guardar cambios'))));
